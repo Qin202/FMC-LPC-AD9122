@@ -32,6 +32,12 @@ def check_paths(g):
     for pin,pt in g['ground'].items():
         assert ref==find(1,pt)==find(0,pt),('ground return truncated',pin)
     source=None
+    for pin,pt in g.get('vertical_supply',{}).items():
+        assert find(1,pt)==ref,('reference',pin)
+        rail=find(0,pt)
+        assert ref!=rail and (source is None or source==rail),('supply',pin)
+        assert any(k==3 for k,j in rail),('supply via missing',pin)
+        source=rail
     for pin,(axis,fixed,a,b) in g['supply'].items():
         def edge(t):return (t,fixed) if axis=='x' else (fixed,t)
         assert find(0,edge(a))==ref,('bypass return truncated',pin)
@@ -76,12 +82,18 @@ def extract(src,dest,tag,sels):
                 ids.append(hits[0])
             targets.append([a,b,d,ids])
         ground={k:probes[k] for k in keys}
+        extra={}
+        if name=='TCXO':
+            with (src/'pins.csv').open(encoding='utf-8-sig') as f:
+                locations={r['ref']+'.'+r['pin']:[float(r['x_mm']),float(r['y_mm'])] for r in csv.DictReader(f)}
+            ground={k:locations[k] for k in ('Y1.2','C40.2')}
+            extra['vertical_supply']={k:locations[k] for k in ('Y1.4','C40.1')}
         pads=merge(Polygon(cont[0],cont[1:]) for cont in bodies[0])
         for axis,fixed,a,b in supply.values():
             for t in (a,b):
                 loc=Point(t,fixed) if axis=='x' else Point(fixed,t)
                 assert pads.contains(loc.buffer(.012))
-        data=dict(extents=ext,ground=ground,supply=supply,bodies=bodies,barrels=targets)
+        data=dict(extents=ext,ground=ground,supply=supply,bodies=bodies,barrels=targets,**extra)
         check_paths(data)
         print(name,'via count',len(targets),'solids',[len(q) for q in bodies],'vertices',sum(len(r) for part in bodies for item in part for r in item))
         path=dest/(tag+'_'+name+'.stack.json')
@@ -164,9 +176,10 @@ def build(src,job,freq=(100,200,500,1000,2000),tol=.004,maxpass=8,plating=.020,w
             m.cyl(nm,x,y,d/2+plating,b-.005,t+.005)
             m.cut('Dielectric' if k==0 else 'Diel'+str(k),nm)
             m.cyl('Barrel%d_%d'%(idx,k),x,y,d/2+plating,b,t,d/2)
-    for i,(ref,(x,y)) in enumerate(g['ground'].items(),1):
+    vertical={**g['ground'],**g.get('vertical_supply',{})}
+    for i,(ref,(x,y)) in enumerate(vertical.items(),1):
         m.face(i,x,y,vertical=ref in ['U1.4','U1.44'],width=width)
-    for i,args in enumerate(g['supply'].values(),1+len(g['ground'])):
+    for i,args in enumerate(g['supply'].values(),1+len(vertical)):
         contact(m,i,*args,width=width)
     m.setup(freq=freq,tol=tol,maxpass=maxpass)
     # Group operations for a manageable history tree.
@@ -175,7 +188,7 @@ def build(src,job,freq=(100,200,500,1000,2000),tol=.004,maxpass=8,plating=.020,w
         chunk=hist[i:i+18]
         m.add(str(i)+' '+chunk[0][0],' \n'.join(cmd for title,cmd in chunk))
     if job.exists():raise FileExistsError(job)
-    m.store(job,ports={**g['ground'],**g['supply']},Z0=5,geometry_sha256=hashlib.sha256(data).hexdigest(),frequencies_MHz=list(freq),target_deltaS=tol,contact_width_mm=width,lip_mm=.006,plating_mm=plating)
+    m.store(job,ports={**vertical,**g['supply']},Z0=5,geometry_sha256=hashlib.sha256(data).hexdigest(),frequencies_MHz=list(freq),target_deltaS=tol,contact_width_mm=width,lip_mm=.006,plating_mm=plating)
 if __name__=='__main__':
     ap=argparse.ArgumentParser()
     ap.add_argument('tag')
@@ -188,8 +201,10 @@ if __name__=='__main__':
     ap.add_argument('--maxpass',type=int,default=8)
     args=ap.parse_args()
     use=args.names or list(cuts)
+    cuts['TCXO']=([7.45,14.38,10.72,15.66],[],{})
     args.dest.mkdir(exist_ok=True,parents=True)
     if args.src:extract(args.src,args.dest,args.tag,use)
     for name in use:
         stem=args.tag+'_'+name
-        build((args.geometry or args.dest)/(stem+'.stack.json'),args.dest/(stem+args.suffix+'.json'),tol=args.tol,maxpass=args.maxpass)
+        freq=(20,100,200,500,1000,2000) if name=='TCXO' else (100,200,500,1000,2000)
+        build((args.geometry or args.dest)/(stem+'.stack.json'),args.dest/(stem+args.suffix+'.json'),tol=args.tol,maxpass=args.maxpass,freq=freq)

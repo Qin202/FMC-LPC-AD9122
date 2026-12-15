@@ -33,7 +33,7 @@ DIG_1V8,17,1,R44.1,1,1,link
 GND,15,1,C1.2 C91.2 R1.2 R10.2,2,1,direct
 GND,15,1,C100.2,1,1,direct
 GND,15,1,C101.2,1,1,direct
-GND,15,1,C102.2 C103.2 R41.2,3,1,direct
+GND,15,1,C102.2 C103.2 R41.2,2,1,direct
 GND,15,1,C104.2,1,1,direct
 GND,15,1,C105.2,1,1,direct
 GND,15,1,C106.2,1,1,direct
@@ -186,11 +186,11 @@ GND,15,1,U5.13 U5.4,5,1,direct
 GND,15,1,U6.15 U6.16 U6.17 U6.6 U6.7 U6.8,7,1,direct
 GND,15,1,U8.15 U8.16 U8.17 U8.6 U8.7 U8.8,7,1,direct
 GND,15,1,U9.11 U9.4 U9.6,5,1,direct
-GND,15,1,Y1.2,1,1,direct
+GND,15,1,Y1.2,2,1,direct
 GND,18,1,C1.2 C91.2 R1.2 R10.2,2,1,direct
 GND,18,1,C100.2,1,1,direct
 GND,18,1,C101.2,1,1,direct
-GND,18,1,C102.2 C103.2 R41.2,3,1,direct
+GND,18,1,C102.2 C103.2 R41.2,2,1,direct
 GND,18,1,C104.2,1,1,direct
 GND,18,1,C105.2,1,1,direct
 GND,18,1,C106.2,1,1,direct
@@ -343,7 +343,7 @@ GND,18,1,U5.13 U5.4,5,1,direct
 GND,18,1,U6.15 U6.16 U6.17 U6.6 U6.7 U6.8,7,1,direct
 GND,18,1,U8.15 U8.16 U8.17 U8.6 U8.7 U8.8,7,1,direct
 GND,18,1,U9.11 U9.4 U9.6,5,1,direct
-GND,18,1,Y1.2,1,1,direct
+GND,18,1,Y1.2,2,1,direct
 PLL_3V3,17,1,C100.1 U4.33,1,1,direct
 PLL_3V3,17,1,C101.1 U4.36,1,1,direct
 PLL_3V3,17,1,C102.1 C103.1 U4.39 U4.42,1,1,direct

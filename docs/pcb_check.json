@@ -62,7 +62,7 @@
       1
     ]
   ],
-  "pcb_lf_sha256": "a83034f6d1340ac416e5ce28868396eb16aaa46b1007ba1e28011c1b52003e23",
+  "pcb_lf_sha256": "9d2762cb510fa5661df4f6715b9551219825e7457541485e590f2db4fd606df2",
   "pcb_drc_engine": "LCEDA Pro 4.1.128 checkDetailed / includeGroups",
   "via_count": 361,
   "board_layer_count": 6,

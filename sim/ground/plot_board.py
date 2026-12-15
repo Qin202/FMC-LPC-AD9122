@@ -46,7 +46,7 @@ def render(src,directory):
     name=FontProperties(fname='C:/Windows/Fonts/msyh.ttc').get_name()
     plt.rcParams.update({'font.family':name,'axes.unicode_minus':False,'savefig.facecolor':'#0e192b','figure.facecolor':'#0e192b'})
     for dest,title,bounds,span in [
-        ('ground/board','FMC-LPC   /   AD9122     ·     六层铜图概览',(-4.3,-12.1,67.3,66.8),10),
+        ('ground/board','FMC-LPC   /   AD9122     ·     六层板外层布线',(-4.3,-12.1,67.3,66.8),10),
         ('高速总线','FMC 至 AD9122    /    数据与时钟',(7,-8,53,31.7),5),
         ('模拟输出','双路模拟输出    /    DAC 至板边 SMA',(13,26.1,50,66.6),5),
         ('电源局部','开关电源、LDO 与 LM27762    /    供电区域',(39.8,5,65.85,52.8),5),

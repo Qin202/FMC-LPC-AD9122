@@ -96,10 +96,11 @@ def measure(folder,pitches):
 def compare(pre,post,dst,pitches=(.10,.05)):
     earlier=measure(pre,pitches)
     later=measure(post,pitches)
-    moved={(30.59,21.64):(30.59,22.0),(33.45,24.14):(33.30,23.98)}
+    moved={('DIG_1V8',30.59,21.64):(30.59,22.0),('DIG_1V8',33.45,24.14):(33.30,23.98),
+           ('PLL_3V3',9.62,12.92):(10.85008,14.68)}
     rows=[]
     for (l,n,x,y),(a,c,r1,r2) in earlier.items():
-        u,v=moved.get((x,y),(x,y)) if n=='DIG_1V8' else (x,y)
+        u,v=(x,y) if (l,n,x,y) in later else moved[n,x,y]
         b,d,t1,t2=later.pop((l,n,u,v))
         vals=[x,y,u,v,a,b,c,d,r1,t1,r2,t2,t2-r2,100*(t2/r2-1)]
         rows.append([l,n,*[round(float(z),6) for z in vals]])

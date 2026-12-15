@@ -54,8 +54,15 @@ def reference(zipfile,vias,layer='G1'):
     # Keep its copper disk, the bore and barrel are made by the field model.
     return merge([ref]+[Point(x,y).buffer(od/2,quad_segs=32) for x,y,n,d,od in vias
                          if n=='GND' and ref.boundary.distance(Point(x,y))<od/2])
-def generate(zipfile,viafile,out,tag,baseline=None,selected=None):
+def generate(zipfile,viafile,out,tag,baseline=None,selected=None,pinfile=None):
     probes=json.loads((here/'probes.json').read_text())
+    if pinfile:
+        with pinfile.open(encoding='utf-8-sig') as f:
+            locations={r['ref']+'.'+r['pin']:[round(float(r['x_mm']),4),round(float(r['y_mm']),4)] for r in csv.DictReader(f)}
+        for zone in ('REF','CLKS'):
+            for pin in probes[zone]:
+                if pin in ('Y1.2','C40.2','R41.2','C42.2'):
+                    probes[zone][pin]=locations[pin]
     vias=drills(viafile)
     metal=parts(top(zipfile))
     ref=reference(zipfile,vias)
@@ -77,4 +84,5 @@ if __name__=='__main__':
     ap.add_argument('--out',type=Path,default=Path('local/ground'))
     ap.add_argument('--baseline')
     ap.add_argument('--selected',nargs='+')
+    ap.add_argument('--pinfile',type=Path)
     generate(**vars(ap.parse_args()))
