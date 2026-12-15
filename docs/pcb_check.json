@@ -1,0 +1,70 @@
+{
+  "reported_violations": [],
+  "regions": [
+    [
+      "GND",
+      15,
+      1
+    ],
+    [
+      "GND",
+      18,
+      1
+    ],
+    [
+      "B5V0",
+      16,
+      1
+    ],
+    [
+      "VCC_A",
+      17,
+      1
+    ],
+    [
+      "VEE",
+      16,
+      1
+    ],
+    [
+      "CLK_1V8",
+      17,
+      1
+    ],
+    [
+      "ANA_3V3",
+      17,
+      1
+    ],
+    [
+      "DIG_1V8",
+      17,
+      1
+    ],
+    [
+      "PLL_3V3",
+      17,
+      1
+    ],
+    [
+      "B5V0",
+      17,
+      1
+    ],
+    [
+      "B2V4",
+      17,
+      1
+    ],
+    [
+      "VIN_12V",
+      17,
+      1
+    ]
+  ],
+  "pcb_lf_sha256": "e18c0bfa95def4c7f6fca980e59a6030ba4b196bdfbd0e08da820b5d13cec9d9",
+  "pcb_drc_engine": "LCEDA Pro 4.1.128 checkDetailed / includeGroups",
+  "via_count": 322,
+  "board_layer_count": 6,
+  "locked_tab_nominal_R_mm": 2.99428
+}

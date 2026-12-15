@@ -82,12 +82,12 @@
   "layers": [
     "L1 components and signals",
     "L2 GND",
-    "L3 signals",
+    "L3 control, B5V0 and VEE",
     "L4 power",
     "L5 GND",
     "L6 signals"
   ],
-  "peg_feature": "P1 library through slot circle, confirm drill output",
+  "peg_feature": "Verified NPTH in Drill_NPTH_Through.DRL, see docs/drills.csv",
   "via_min_hole": 0.3,
   "via_min_outer": 0.45
 }

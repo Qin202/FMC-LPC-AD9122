@@ -10,3 +10,55 @@
 - AD9122，每路 1 GSPS，输出目标为 DC～200 MHz、50 Ω 端 1 Vpp。低温漂参考，PLL 同源分发至 DAC 与母卡。
 - 每路 LMH6702 差分转单端，LM27762 产生运放正负电压。母卡 12 V 经降压和低噪声稳压向敏感电路供电。
 - 仅在通过电源、净空、时序、输出、制造检查后放行。本项目当前处于设计阶段，不能直接投板。
+## 目前完成到哪里
+
+用嘉立创 EDA 专业版 4.1.128 打开 [主工程](hardware/FMC-LPC-AD9122.eprj3)，请保留同级 pcb、sch 和 panel 目录。八张原理图、150 个同面器件、六层 PCB 已布线。重铺 12 个铜区后，编辑器报告 0 项 PCB DRC 违规，包含 0 项未连接。此结论只针对 [检查记录](docs/pcb_check.json) 对应的文件。原理图仍有悬空、单端网络、网格和物料属性警告。
+
+![嘉立创 PCB 截图](docs/PCB.png)
+
+查阅 [目标验收表](docs/acceptance.md)、[设计与制造注意事项](docs/engineering.md)、[演示提纲](docs/demo.md)、[BOM](design/BOM.csv)、[FMC 选脚](docs/IO_map.csv)、[走线长度](docs/timing.csv)。仓库按作者要求保持私有，尚未公开参赛。记录可用 git log --reverse --oneline 查阅。
+
+## 复现检查
+
+在仓库根目录使用 Python 3.10 以上版本。以下八项离线测试只需 Python 标准库。Windows 可通过下列命令安装 Python 并运行，已有 Python 时跳过第一行。
+
+~~~powershell
+winget install -e --id Python.Python.3.12
+python tests/test_design.py -v
+~~~
+
+预期输出为 8 项 OK。也可单独运行以下案例。
+
+|命令|输入和预期结果|
+|---|---|
+|python tests/test_design.py Design.test_pinmap -v|用分模块连接表检查 636 个定义，18 对信号逐端同名，H02、D30、D31 未接|
+|python tests/test_design.py Design.test_geometry -v|150 个器件同面，QFN 邻件间隔至少 1 mm，实际过孔及最小孔径规则均通过|
+|python tests/test_design.py Design.test_power -v|两颗 10 µF 和十三颗 22 µF 的封装料号正确，电源模块对齐，检查右侧供电和热预算|
+|python tests/test_design.py Design.test_filter -v|两路滤波器物料匹配，41 组参数和 6 组走线模型的群延迟起伏都小于 0.21 ns|
+|python tests/test_design.py Design.test_bus -v|总线每对实际平面线长差小于 0.05 mm，核对差分极性与 ADS 线段阻抗|
+|python tests/test_design.py Design.test_fab_snapshot -v|PCB 文件摘要和 DRC 快照一致，制版钻孔与导出坐标表一致|
+
+上述测试读取工程和导出表，不会启动 EDA 或重新求解电路。PCB 变更后，重新铺铜、执行详细 DRC、导出走线和钻孔并核查后再更新记录。检查阈值用于本版回归，不代表仪器实测规格。
+
+## 重新运行电路仿真
+
+在 Windows 安装 ADI LTspice 26 和 Python 的 NumPy。按许可自行从 [TI 的 LMH6702 模型包](https://www.ti.com/lit/zip/snom144) 提取 LMH6702.MOD，内层若为 LMH6702.zip 请继续解压。保存为仓库下的 ref/LMH6702.lib，保留原始模型文本。本仓库没有分发厂商宏模型。LTSPICE 环境变量可指定程序完整路径。各脚本共用临时文件，请依次运行。
+
+~~~powershell
+python -m pip install numpy
+python sim/run.py sim/filter.cir sim/filter200.cir sim/AD9122_LPF.asc sim/power.cir sim/pll.cir
+python sim/sweep.py
+python sim/routed.py
+python sim/budget.py
+~~~
+
+用 LTspice 打开 sim/AD9122_LPF.asc 可编辑电路。filter200 的 200 MHz 理想正弦输入示例在 50 Ω 上得到约 1.109 Vpp，未校准满幅。corners.csv 应有 41 行数据，routed.csv 有 6 行，pll_margin.csv 有 36 行。最初用于方案比较的 output.cir 和 response.cir 不对应最终 BOM。
+
+在有许可的 Keysight ADS 2027 环境中运行以下脚本。其他安装目录可预设 HPEESOF_DIR。预期生成 1200 个差分滤波器频点及 500 个耦合线频点。
+
+~~~powershell
+./sim/ads.ps1
+python tests/test_design.py -v
+~~~
+
+ADS 的 30 mm 理想直线测试在 1 GHz 时差分阻抗实部约 97 Ω。完整通道还包括扇出、拐角、过孔及两端封装，不能据此判定整板阻抗已通过。

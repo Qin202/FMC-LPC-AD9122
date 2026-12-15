@@ -133,7 +133,7 @@ class Design(unittest.TestCase):
     def test_mechanical(self):
         # The keyed tab is locked separately on the document layer. Check its own corners.
         tab, = [b for a,b in self.pcb if a['type']=='FILL' and b.get('layerId')==13 and b.get('locked')]
-        x0,y0,angle = self.xyz['P1']
+        x0,y0,_ = self.xyz['P1']
         x0,y0 = x0/.0254,y0/.0254
         plug, = [b for a,b in self.pcb if a['type']=='COMPONENT' and abs(b['x']-x0)<.01 and abs(b['y']-y0)<.01]
         self.assertTrue(plug['locked'])
@@ -171,6 +171,24 @@ class Design(unittest.TestCase):
         self.assertEqual(len(coupon),500)
         self.assertTrue(95<float(coupon[99]['Zdiff_real_ohm'])<105)
         self.assertLess(max(float(r['Sdd11_dB']) for r in coupon),-25)
+
+
+    def test_fab_snapshot(self):
+        import hashlib
+        from collections import Counter
+        check=json.loads((ROOT/'docs/pcb_check.json').read_text())
+        src=(ROOT/'hardware/pcb/PCB1.epcb2').read_bytes().replace(b'\r\n',b'\n')
+        self.assertEqual(hashlib.sha256(src).hexdigest(),check['pcb_lf_sha256'],'PCB changed. Repeat the EDA checks and refresh the exports.')
+        self.assertEqual(check['reported_violations'],[])
+        self.assertEqual(len(check['regions']),12)
+        self.assertTrue(all(count==1 for _,_,count in check['regions']))
+        holes=rows('docs/drills.csv')
+        self.assertEqual(Counter((r['type'],float(r['drill_mm'])) for r in holes),{('NPTH',1.27):2,('NPTH',2.7):4,('PTH',.30988):322})
+        xy=lambda x,y:(round(float(x),4),round(float(y),4))
+        self.assertEqual(Counter(xy(r['x'],r['y']) for r in holes if r['type']=='PTH'),Counter(xy(r['x_mm'],r['y_mm']) for r in rows('docs/vias.csv')))
+        mech=json.loads((ROOT/'design/mech.json').read_text())
+        for diameter,location in [(1.27,'pegs'),(2.7,'holes')]:
+            self.assertEqual({xy(r['x'],r['y']) for r in holes if float(r['drill_mm'])==diameter},{xy(*point) for point in mech[location]})
 
 if __name__=='__main__':
     unittest.main()
