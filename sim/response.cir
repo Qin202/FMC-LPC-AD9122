@@ -1,0 +1,24 @@
+* AD9122 differential current to single-ended 50 ohm channel
+.include ../ref/LMH6702.lib
+.param fs=20m rt=24.9 rg=93.1 rf=237 freq=200Meg cd=3p
+VDD vp 0 4.5
+VSS vn 0 -4.5
+Ip 0 p SINE({fs/2} {fs/2} {freq}) AC 10m
+In 0 n SINE({fs/2} {fs/2} {freq} 0 0 180) AC 10m 180
+Rp p 0 {rt}
+Rn n 0 {rt}
+Cp p 0 {cd}
+Cn n 0 {cd}
+R1 p plus {rg}
+R2 n minus {rg}
+R3 plus 0 {rf}
+R4 minus out {rf}
+XAMP plus minus vp vn out LMH6702
+Rout out load 49.9
+Rload load 0 50
+Cload load 0 1p
+.ac dec 200 10k 3G
+.meas ac lo FIND mag(V(load)) AT=1Meg
+.meas ac hi FIND mag(V(load)) AT=200Meg
+.meas ac peak MAX mag(V(load)) FROM=10k TO=1G
+.end
