@@ -2,6 +2,21 @@
 
 在工程根目录运行。需要 Python 3.10 以上与 NumPy。本机求解用 CST Studio Suite 2026 的自带 Python，需本机可用的授权。CST 工程、求解缓存和机器日志放在已忽略的 local/ground 中。只读归档数据时无需 CST。
 
+## 用归档结果复算
+
+原始布线版本为 4ca72db，接地改动后为 fc886a7，晶振改动后为 9243751。参见[结果、对照组和局限](../../docs/ground/verification.md)。下面的命令只读取已归档的几何、求解器数值和版本化的导出数据。
+
+~~~powershell
+python -m pip install numpy scipy "shapely>=2.1" matplotlib
+python sim/ground/records.py --show before_DAC after_DAC osc_before_TCXO osc_after_TCXO
+python sim/ground/metrics.py --out local/ground/audit
+python tests/test_ground.py -v
+~~~
+
+预期 88 个模型通过几何哈希、端口、无源性、互易性和网格检查。7 项测试应为 OK。metrics.py 重算 returns、loops、mesh、sensitivity 与 terminals 五张表。return_comparison.png 可用 python sim/ground/plot_returns.py 由 docs/ground/loops.csv 重新生成。Windows 图纸使用微软雅黑，其他系统的对比条形图可使用 Noto Sans CJK SC。
+
+results.json.gz 仅带复数 S、网格收敛记录和数值参数，不带厂商工程、机器日志和宏模型。端口顺序由相应几何文件的键顺序确定。读取器会核对换行归一化后的摘要和端口。网格收敛分别检查单脚和回路。对浮置电源的单个开路自阻抗不作工作点解释。
+
 ## 复算 AD9122 原板
 
 以下 PowerShell 命令使用独立输出目录。若已有结果，请改用新的目录名。脚本遇到已有工程会拒绝覆盖。
@@ -39,3 +54,44 @@ continuity.py 从六层铜并集扣除钻孔，按金属化桶壁跨层连通，
 sheet.py 采用 58 MS/m、15.2 µm 内铜，电源端同组过孔等电位，每次只在一个负载焊环施加 1 A 测试电流。用方格电阻网络估算电源铜面扩散电阻，圆形接触直径 0.37 mm。该值不计桶壁、焊点、顶层并联路径、温升、动态负载及稳压器输出阻抗。内缩 0.10 mm 后检查端子连通性只是窄颈筛查，不能作为最小线宽签核。
 
 六层局部模型在调用 CST 前，把各层导体和过孔组成连通图。若裁剪边界截断去耦地端、电源孔或某个测量回路，则拒绝生成求解任务。
+
+## 从六层几何重建
+
+下面分别重建 U1.44 与 Y1 局部模型。stack_after 的可选区域有 CV4、DV30、DV44、AV56、AV64。改用 stack_before 或 osc_before 即可重建相应基准。TCXO 频点为 20、100、200、500、1000、2000 MHz，DAC 六层模型从 100 MHz 开始。
+
+~~~powershell
+$job = "local/ground/replay02"
+python sim/ground/stack.py stack_after DV44 --geometry sim/ground/geometry --dest $job
+python sim/ground/stack.py osc_after TCXO --geometry sim/ground/geometry --dest $job
+& 'C:\Program Files\CST Studio Suite 2026\Python\python.exe' -u sim/ground/run_cst.py "$job/stack_after_DV44.json" "$job/osc_after_TCXO.json"
+python sim/ground/matrix.py "$job/stack_after_DV44" "$job/osc_after_TCXO"
+~~~
+
+U1.44 在 1 GHz 的模值应约 1.06 Ω。Y1.2 在 20 MHz 应约 0.014 Ω。matrix.py 默认打印对角项，测量回路需使用 metrics.py 中的端口电流组合。例中 Y1.4、C40.1 的开路自阻抗很高，单独取其中之一不能得到去耦回路阻抗。
+
+## 从本版 PCB 提取
+
+在 orig、baseline8、hardware 三个目录中分别准备 4ca72db、fc886a7、9243751 的嘉立创正片 fabcheck.zip，以及对应版本的 docs/vias.csv 和 docs/routes.csv。后两版还要复制各自的 docs/ground/pins.csv 和 design/placement.csv，均放到对应目录根下。使用新的输出目录，不要覆盖已有的仿真记录。原板只需复算铜图和电源面时可跳过 routes.csv。完整设计和工程侧文件应成套保留。
+
+~~~powershell
+$out = "local/ground/reextract01"
+python sim/ground/extract.py local/ground/orig/fabcheck.zip local/ground/orig/vias.csv before --out $out
+python sim/ground/extract.py local/ground/hardware/fabcheck.zip docs/vias.csv after --out $out --baseline before --pinfile docs/ground/pins.csv
+python sim/ground/stack.py osc_after TCXO --src local/ground/hardware --dest $out
+python sim/ground/osc_layout.py local/ground/baseline8 local/ground/hardware "$out/osc_layout.csv"
+python sim/ground/plot_board.py local/ground/hardware/fabcheck.zip docs
+~~~
+
+最后一条命令会更新 docs 的铜图，工程中的时钟定位框只加在查看图上。提取脚本按本项目坐标和层名编写。若改变器件、退让边界、板厂格式或端口位置，先更新 probes.json、stack.py 的窗口与端口，检查是否保留了完整供电、地回路和投影区域，再重新求解。
+
+## LTspice 复核
+
+按[主说明](../../README.md)安装 LTspice，准备 ref/LMH6702.lib 后再运行滤波器。晶振测试不需要该商用模型。命令在工程根目录依次执行，会重写对应输出及标称网表。
+
+~~~powershell
+python sim/ground/spice.py xo
+python sim/ground/spice.py filter
+python sim/run.py sim/AD9122_LPF_TCXO.cir sim/AD9122_LPF_EM.cir
+~~~
+
+预期 docs/ground/osc_input.csv 有 5 组边沿数据，output_check.csv 有 10 组模拟链路数据。后两份网表和同名 plt 用于重现中间条件的交流增量波形及 CH1 增益校准后的幅相图。滤波器的两次固定频点拟合均只用单脚自阻抗，不能替代全波联合仿真。所有数值检查依赖 Python 断言，请保留默认模式。

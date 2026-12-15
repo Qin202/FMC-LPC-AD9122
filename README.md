@@ -16,7 +16,9 @@
 
 ![六层板外层布线](docs/ground/board.png)
 
-[嘉立创实图](docs/PCB.png) · [高速总线](docs/高速总线.png) · [模拟输出](docs/模拟输出.png) · [电源局部](docs/电源局部.png) · [AD9122 接地](docs/ground/IC.png) · [时钟](docs/ground/PLL.png)
+[嘉立创实图](docs/PCB.png) · [高速总线](docs/高速总线.png) · [模拟输出](docs/模拟输出.png) · [电源局部](docs/电源局部.png) · [AD9122 接地](docs/ground/IC.png) · [时钟](docs/ground/PLL.png) · [晶振定位](docs/ground/locator.png) · [调整对比](docs/ground/TCXO.png)
+
+[接地、晶振和输出链验证](docs/ground/verification.md)汇总 88 组 CST 局部求解和 LTspice 复核。六层局部模型中，AD9122 六个地脚对参考面的 1 GHz 阻抗下降约 70% 至 84%。20 MHz 晶振与 C40 的铜回路阻抗下降 15.5%。慢边沿条件仍有相噪风险，实测前不能保证抖动或 SFDR。
 
 查阅 [目标验收表](docs/acceptance.md)、[设计与制造注意事项](docs/engineering.md)、[演示提纲](docs/demo.md)、[BOM](design/BOM.csv)、[FMC 选脚](docs/IO_map.csv)、[走线长度](docs/timing.csv)。仓库按作者要求保持私有，尚未公开参赛。记录可用 git log --reverse --oneline 查阅。
 
@@ -41,6 +43,13 @@ python tests/test_design.py -v
 |python tests/test_design.py Design.test_fab_snapshot -v|PCB 文件摘要和 DRC 快照一致，制版钻孔与导出坐标表一致|
 
 上述测试读取工程和导出表，不会启动 EDA 或重新求解电路。PCB 变更后，重新铺铜、执行详细 DRC、导出走线和钻孔并核查后再更新记录。检查阈值用于本版回归，不代表仪器实测规格。
+
+用下面的命令从复数 S 参数重新计算阻抗，并核对晶振布线、导体连接记录、电源铜面和 LTspice 数据。预期新增 7 项测试通过，归档有 88 个模型、123 个局部测点、68 行六层结果。可在没有 CST 和 LTspice 的电脑上运行。重新建模和求解见[仿真说明](sim/ground/README.md)。
+
+~~~powershell
+python -m pip install numpy "shapely>=2.1"
+python tests/test_ground.py -v
+~~~
 
 ## 重新运行电路仿真
 

@@ -10,6 +10,8 @@
 
 ## 叠层与时序
 
+参见[本版晶振布线、接地与供电验证](ground/verification.md)。Y1 下方不再经过片选和复位线。OSCin 单端输入须复测斜率，慢边沿条件可能降低相噪性能。
+
 采用 [嘉立创 3313 六层叠层](https://jlcpcb.com/impedance) 的建模值，外层参考面相距 0.0994 mm。L1 元件与信号，L2 和 L5 地，L3 控制及 5 V、负电源，L4 电源分区，L6 高速及控制。需按实际板厂确认压合、阻焊和阻抗。第一次和第二次布局分别在 14 个分区及整板运行 36、48 轮参数搜索，随后比较 576 组选脚、192 组电源布局和 132 组收拢方案。搜索 CSV 与 selected.json 保留过程数据，最终位置见 [placement.csv](../design/placement.csv)。
 
 [LMK04828BI](https://www.ti.com/lit/ds/symlink/lmk04828.pdf) 采用 [ASTX-H12](https://abracon.com/Oscillators/ASTX-H12.pdf) 20 MHz TCXO，温稳目标 ±2.5 ppm。规划 PLL2 单环，参考不倍频，R=1、P=3、N=50，VCO1 3 GHz。除 3 开启占空比校正供 DAC，除 12 输出 250 MHz 至母卡。CP2 全长 2.708 mm，LF2 为 1.219 mm，均无过孔。3.2 mA 电荷泵、负极性设置与内部 RC 需与 SPI 配置一致。36 组线性模型交越约 27.2 至 37.0 kHz，相位裕量 83.8° 至 86.6°，未覆盖参考杂散和非线性锁定。母卡需提供 M2C 差分端接，LMK 配置口按只写使用，禁止把不兼容的读回电平送入 FPGA。
