@@ -7,14 +7,16 @@
 以下 PowerShell 命令使用独立输出目录。若已有结果，请改用新的目录名。脚本遇到已有工程会拒绝覆盖。
 
 ~~~powershell
-python -m pip install numpy
+python -m pip install numpy "shapely>=2.1"
 $job = "local/ground/replay01"
-python sim/ground/build.py sim/ground/geometry/pre_DAC.geo.json --dest $job
-& 'C:\Program Files\CST Studio Suite 2026\Python\python.exe' -u sim/ground/run_cst.py "$job/pre_DAC.json"
-python sim/ground/matrix.py "$job/pre_DAC"
+python sim/ground/build.py sim/ground/geometry/before_DAC.geo.json sim/ground/geometry/after_DAC.geo.json --dest $job
+& 'C:\Program Files\CST Studio Suite 2026\Python\python.exe' -u sim/ground/run_cst.py "$job/before_DAC.json" "$job/after_DAC.json"
+python sim/ground/matrix.py "$job/before_DAC" "$job/after_DAC"
 ~~~
 
-每行数据依次为 50、100、200、500、1000、2000 MHz 的自阻抗模值，单位 Ω。最后一列为 1 GHz 的 Im(Zii)/(2πf)，单位 nH。原版 U1.56 在 1 GHz 为约 5.28 Ω。不同网格、求解器版本与布尔几何内核可能引入小幅差异。
+每行数据依次为 50、100、200、500、1000、2000 MHz 的自阻抗模值，单位 Ω。最后一列为 1 GHz 的 Im(Zii)/(2πf)，单位 nH。U1.56 在 1 GHz 约为 5.25 → 0.85 Ω。不同网格、求解器版本与布尔几何内核可能引入小幅差异。
+
+原先的 pre_DAC 仅保留作开发记录。它没有合并内层区域的 0.2032 mm 边界笔画，会高估避空尺寸。正式比较使用 before 和 after，两版均从嘉立创导出的制造图读出所有正片笔画、闪光焊盘和填充区域。artwork.py 只解析本项目使用的格式，无法识别的图元会中止运行。原板对应 4ca72db，after 对应回流改进方案。
 
 ## 端口与几何
 
