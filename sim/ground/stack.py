@@ -11,12 +11,35 @@ from model import Model,nums
 cuts={
     'DV30':([26.60,32.79,16.50,24.20],['U1.30'],{'U1.29-30':['x',20.45,30.63,30.37],'C82':['y',30.249,18.10,18.50]}),
     'DV44':([30.83,38.46,22.88,26.84],['U1.44'],{'U1.43-44':['y',34.50,24.58,24.32],'C83':['x',24.201,36.85,36.45]}),
-    'AV56':([29.97,34.91,26.77,33.47],['U1.56','U1.61'],{'U1.57-56':['x',30.45,33.13,32.87],'C92':['y',33.05,32.80,32.40]}),
-    'AV64':([26.18,30.05,26.77,33.47],['U1.64'],{'U1.65-64':['x',30.45,29.13,28.87],'C91':['y',28.75,32.80,32.40]}),
+    'AV56':([29.06,36.82,26.45,35.35],['U1.56','U1.61'],{'U1.57-56':['x',30.45,33.13,32.87],'C92':['y',33.05,32.80,32.40]}),
+    'AV64':([25.97,31.89,26.50,35.24],['U1.64'],{'U1.65-64':['x',30.45,29.13,28.87],'C91':['y',28.75,32.80,32.40]}),
     'CV4':([21.50,28.30,24.84,31.04],['U1.4'],{}),
 }
 zs=[(.0994,.1344),(-.0152,0),(-.5804,-.5652),(-.7044,-.6892),(-1.2696,-1.2544),(-1.404,-1.369)]
 layers=['GTL','G1','G2','G3','G4','GBL']
+def check_paths(g):
+    """Fail if the window truncates a return or separates power terminals."""
+    from shapely.geometry import Point, Polygon
+    pads=[[Polygon(c[0],c[1:]) for c in layer] for layer in g['bodies']]
+    labels={(k,i):{(k,i)} for k,layer in enumerate(pads) for i in range(len(layer))}
+    for x,y,d,indices in g['barrels']:
+        nodes=set().union(*(labels[t] for t in enumerate(indices)))
+        for node in nodes:labels[node]=nodes
+    def find(k,pt):
+        i,=[j for j,p in enumerate(pads[k]) if p.contains(Point(pt))]
+        return labels[k,i]
+    ref=find(1,next(iter(g['ground'].values())))
+    for pin,pt in g['ground'].items():
+        assert ref==find(1,pt)==find(0,pt),('ground return truncated',pin)
+    source=None
+    for pin,(axis,fixed,a,b) in g['supply'].items():
+        def edge(t):return (t,fixed) if axis=='x' else (fixed,t)
+        assert find(0,edge(a))==ref,('bypass return truncated',pin)
+        rail=find(0,edge(b))
+        assert ref!=rail and (source is None or source==rail),('supply',pin)
+        assert any(k==3 for k,j in rail),('supply via missing',pin)
+        source=rail
+
 def extract(src,dest,tag,sels):
     import shapely as sh
     from shapely.geometry import box,Point,Polygon
@@ -59,6 +82,7 @@ def extract(src,dest,tag,sels):
                 loc=Point(t,fixed) if axis=='x' else Point(fixed,t)
                 assert pads.contains(loc.buffer(.012))
         data=dict(extents=ext,ground=ground,supply=supply,bodies=bodies,barrels=targets)
+        check_paths(data)
         print(name,'via count',len(targets),'solids',[len(q) for q in bodies],'vertices',sum(len(r) for part in bodies for item in part for r in item))
         path=dest/(tag+'_'+name+'.stack.json')
         if path.exists():assert json.loads(path.read_text())==data
@@ -101,7 +125,9 @@ def material(m,name,dk):
 .Colour 0.42,0.64,0.45''')
 def build(src,job,freq=(100,200,500,1000,2000),tol=.004,maxpass=8,plating=.020,width=.18):
     data=src.read_bytes()
-    g=json.loads(data); m=Model(g['extents'])
+    g=json.loads(data)
+    check_paths(g)
+    m=Model(g['extents'])
     assert m.hist[3][0]=='Reference'
     m.hist.pop(3)
     material(m,'Core',4.6)
