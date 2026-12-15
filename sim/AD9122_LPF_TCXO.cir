@@ -1,0 +1,27 @@
+* 20 MHz TCXO to LMK04828 OSCin, incremental voltages
+Vinit init 0 PWL(0 0 .1n 1)
+Vclk clk 0 PULSE(-1.551 1.551 2n 3.125n 3.125n 21.875n 50n)
+Bdrv drv gy V=V(init)*V(clk)
+Rdriver drv xo 30
+Cpad xo 0 0.60p
+LY1 gy 0 1.0185629941484752e-10 Rser=0.006043786026779899
+T0 xo 0 a 0 Z0=50 TD=6.940556p
+R40 a b 330
+T1 b 0 c 0 Z0=50 TD=5.340720000000004p
+T2 b 0 e 0 Z0=50 TD=5.047741999999998p
+R41 c gr 510
+LR41 gr 0 8.088119103678911e-11 Rser=0.00505337273784621
+C41 e acp 10n Rser=0.08 Lser=0.45n
+C42 acn gn 10n Rser=0.08 Lser=0.45n
+LC42 gn 0 1.3740307104213667e-10 Rser=0.00821384462809335
+T3 acp 0 osc_p 0 Z0=50 TD=10.896588785597972p
+T4 acn 0 osc_n 0 Z0=50 TD=10.400174955985495p
+Cbp b 0 0.32p
+Cend osc_p 0 1.5p
+Cother osc_n 0 1.5p
+Rbiasp osc_p 0 100k
+Rbiasn osc_n 0 100k
+.options plotwinsize=0
+.save V(xo) V(osc_p) V(osc_n)
+.tran 0 205n 0 15p
+.end

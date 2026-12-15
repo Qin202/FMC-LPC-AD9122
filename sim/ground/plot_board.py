@@ -5,7 +5,7 @@ from zipfile import ZipFile
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-from matplotlib.patches import Patch
+from matplotlib.patches import Rectangle
 from matplotlib.collections import PatchCollection
 from matplotlib.font_manager import FontProperties
 import shapely as sh
@@ -83,6 +83,16 @@ def render(src,directory):
         fig.add_artist(plt.Line2D([.964-length,.964],[y0,y0],color='white',linewidth=1.6,transform=fig.transFigure))
         fig.text(.945-length,y0,str(span)+' mm',ha='right',va='center',color='#cbd9e4',fontsize=9)
         fig.savefig(directory/(dest+'.png'))
+        if dest=='ground/board':
+            # Keep the uncluttered overview as well as a locator in the same view.
+            focus='#ffdf86'
+            ax.add_patch(Rectangle((8.95,11.3),5.65,6.99,fill=False,edgecolor=focus,
+                                   linewidth=1.5,linestyle=(0,(3,2)),zorder=9))
+            ax.plot([6.7,8.8],[14.7,14.7],color=focus,lw=1.3,zorder=10)
+            ax.text(2.87,14.7,'Y1 晶振',ha='center',va='center',color='#172537',
+                    weight='bold',fontsize=12.5,zorder=11,
+                    bbox=dict(boxstyle='round,pad=.28',edgecolor='none',facecolor=focus))
+            fig.savefig(directory/'ground/locator.png')
         plt.close(fig)
         print(dest,flush=True)
 if __name__=='__main__':render(Path(sys.argv[1]),Path(sys.argv[2]))
