@@ -1,0 +1,8 @@
+ref/
+tools/
+*.raw
+*.op.raw
+*.log
+__pycache__/
+*.bak
+local/
