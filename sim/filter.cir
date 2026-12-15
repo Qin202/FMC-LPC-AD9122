@@ -1,0 +1,42 @@
+* AD9122 differential current to single-ended 50 ohm channel
+.include ../ref/LMH6702.lib
+.param fs=23.4m rt=49.9 rg=120 rb=750 rf=240 freq=200Meg cd=3p
+VDD vp 0 4.5
+VSS vn 0 -4.5
+Ip 0 p SINE({fs/2} {fs/2} {freq}) AC 11.7m
+In 0 n SINE({fs/2} {fs/2} {freq} 0 0 180) AC 11.7m 180
+Rp p 0 {rt}
+Rn n 0 {rt}
+Cp p 0 {cd}
+Cn n 0 {cd}
+* fifth order balanced filter, per leg L and bridge C
+CA p n 2.2p
+CB m1 m2 8.2p
+CC f1 f2 4.7p
+Lp p m1 27n Rser=0.18 Cpar=0.12p
+Ln n m2 27n Rser=0.18 Cpar=0.12p
+Lm1 m1 f1 27n Rser=0.18 Cpar=0.12p
+Lm2 m2 f2 27n Rser=0.18 Cpar=0.12p
+Cxp p 0 0.4p
+Cxn n 0 0.4p
+Cxm1 m1 0 0.4p
+Cxm2 m2 0 0.4p
+Cxf1 f1 0 0.4p
+Cxf2 f2 0 0.4p
+Vbias bias 0 3.328
+Rb1 f1 0 62
+Rb2 f1 bias {rb}
+Rb3 f2 0 160
+R1 f1 plus {rg}
+R2 f2 minus {rg}
+R3 plus 0 {rf}
+R4 minus out {rf}
+XAMP plus minus vp vn out LMH6702
+Rout out load 49.9
+Rload load 0 50
+Cload load 0 1p
+.ac lin 12001 1 1.2G
+.meas ac lo FIND mag(V(load)) AT=1Meg
+.meas ac hi FIND mag(V(load)) AT=200Meg
+.meas ac peak MAX mag(V(load)) FROM=10k TO=1G
+.end

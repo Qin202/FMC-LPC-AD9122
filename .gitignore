@@ -6,3 +6,8 @@ tools/
 __pycache__/
 *.bak
 local/
+*.net
+*.db
+sim/case.cir
+sim/bare.cir
+sim/trial*.cir
