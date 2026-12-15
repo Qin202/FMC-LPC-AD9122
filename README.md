@@ -14,7 +14,9 @@
 
 用嘉立创 EDA 专业版 4.1.128 打开 [主工程](hardware/FMC-LPC-AD9122.eprj3)，请保留同级 pcb、sch 和 panel 目录。八张原理图、150 个同面器件、六层 PCB 已布线。重铺 12 个铜区后，编辑器报告 0 项 PCB DRC 违规，包含 0 项未连接。此结论只针对 [检查记录](docs/pcb_check.json) 对应的文件。原理图仍有悬空、单端网络、网格和物料属性警告。
 
-![嘉立创 PCB 截图](docs/PCB.png)
+![六层板外层布线](docs/ground/board.png)
+
+[嘉立创实图](docs/PCB.png) · [高速总线](docs/高速总线.png) · [模拟输出](docs/模拟输出.png) · [电源局部](docs/电源局部.png) · [AD9122 接地](docs/ground/IC.png) · [时钟](docs/ground/PLL.png)
 
 查阅 [目标验收表](docs/acceptance.md)、[设计与制造注意事项](docs/engineering.md)、[演示提纲](docs/demo.md)、[BOM](design/BOM.csv)、[FMC 选脚](docs/IO_map.csv)、[走线长度](docs/timing.csv)。仓库按作者要求保持私有，尚未公开参赛。记录可用 git log --reverse --oneline 查阅。
 
@@ -33,7 +35,7 @@ python tests/test_design.py -v
 |---|---|
 |python tests/test_design.py Design.test_pinmap -v|用分模块连接表检查 636 个定义，18 对信号逐端同名，H02、D30、D31 未接|
 |python tests/test_design.py Design.test_geometry -v|150 个器件同面，QFN 邻件间隔至少 1 mm，实际过孔及最小孔径规则均通过|
-|python tests/test_design.py Design.test_power -v|两颗 10 µF 和十三颗 22 µF 的封装料号正确，电源模块对齐，检查右侧供电和热预算|
+|python tests/test_design.py Design.test_power -v|两颗 10 µF 和十三颗 22 µF 的封装料号正确，电源模块对齐，检查各区供电和热预算|
 |python tests/test_design.py Design.test_filter -v|两路滤波器物料匹配，41 组参数和 6 组走线模型的群延迟起伏都小于 0.21 ns|
 |python tests/test_design.py Design.test_bus -v|总线每对实际平面线长差小于 0.05 mm，核对差分极性与 ADS 线段阻抗|
 |python tests/test_design.py Design.test_fab_snapshot -v|PCB 文件摘要和 DRC 快照一致，制版钻孔与导出坐标表一致|

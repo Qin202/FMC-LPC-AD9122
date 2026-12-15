@@ -85,7 +85,7 @@ class Design(unittest.TestCase):
         caps = [b for b in self.bom.values() if b["value"]=="22uF"]
         self.assertEqual(len(caps),13)
         self.assertTrue(all((b["footprint"],b["lcsc"])==("C0603","C20415845") for b in caps))
-        self.assertEqual(sum(a["type"]=="FILL" and b["layerId"]==1 for a,b in self.pcb),18)
+        self.assertEqual(sum(a["type"]=="FILL" and b["layerId"]==1 for a,b in self.pcb),38)
         self.assertEqual({b["netName"] for a,b in self.pcb if a["type"]=="POUR" and b["layerId"]==17},{"VIN_12V","B2V4","B5V0","ANA_3V3","DIG_1V8","PLL_3V3","CLK_1V8","VCC_A"})
         linked = {}
         for r in rows("docs/power_connections.csv"):
@@ -183,7 +183,7 @@ class Design(unittest.TestCase):
         self.assertEqual(len(check['regions']),12)
         self.assertTrue(all(count==1 for _,_,count in check['regions']))
         holes=rows('docs/drills.csv')
-        self.assertEqual(Counter((r['type'],float(r['drill_mm'])) for r in holes),{('NPTH',1.27):2,('NPTH',2.7):4,('PTH',.30988):322})
+        self.assertEqual(Counter((r['type'],float(r['drill_mm'])) for r in holes),{('NPTH',1.27):2,('NPTH',2.7):4,('PTH',.30988):361})
         xy=lambda x,y:(round(float(x),4),round(float(y),4))
         self.assertEqual(Counter(xy(r['x'],r['y']) for r in holes if r['type']=='PTH'),Counter(xy(r['x_mm'],r['y_mm']) for r in rows('docs/vias.csv')))
         mech=json.loads((ROOT/'design/mech.json').read_text())
