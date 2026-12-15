@@ -86,7 +86,7 @@ class Design(unittest.TestCase):
         self.assertEqual(len(caps),13)
         self.assertTrue(all((b["footprint"],b["lcsc"])==("C0603","C20415845") for b in caps))
         self.assertEqual(sum(a["type"]=="FILL" and b["layerId"]==1 for a,b in self.pcb),18)
-        self.assertEqual({b["netName"] for a,b in self.pcb if a["type"]=="POUR" and b["layerId"]==17},{"VIN_12V","B2V4","B5V0"})
+        self.assertEqual({b["netName"] for a,b in self.pcb if a["type"]=="POUR" and b["layerId"]==17},{"VIN_12V","B2V4","B5V0","ANA_3V3","DIG_1V8","PLL_3V3","CLK_1V8","VCC_A"})
         linked = {}
         for r in rows("docs/power_connections.csv"):
             self.assertGreater(int(r["vias_to_zone"]),0)
@@ -129,7 +129,48 @@ class Design(unittest.TestCase):
         self.assertEqual(len(data),36)
         self.assertGreater(min(float(r["PM_deg"]) for r in data),60)
 
-if __name__=="__main__":
+
+    def test_mechanical(self):
+        # The keyed tab is locked separately on the document layer. Check its own corners.
+        tab, = [b for a,b in self.pcb if a['type']=='FILL' and b.get('layerId')==13 and b.get('locked')]
+        x0,y0,angle = self.xyz['P1']
+        x0,y0 = x0/.0254,y0/.0254
+        plug, = [b for a,b in self.pcb if a['type']=='COMPONENT' and abs(b['x']-x0)<.01 and abs(b['y']-y0)<.01]
+        self.assertTrue(plug['locked'])
+        self.assertEqual(plug['angle'],180)
+        points = [v*.0254 for v in tab['path'][0] if isinstance(v,(int,float))]
+        x,y=points[::2],points[1::2]
+        self.assertAlmostEqual(min(x),31.50-55.78/2-.89,2)
+        self.assertAlmostEqual(max(x)-min(x),.89,2)
+        self.assertAlmostEqual(max(y)-min(y),1.524,3)
+        self.assertGreater(math.hypot(min(x),max(y)),2.9)
+        zones=[b for a,b in self.pcb if a['type']=='REGION' and b.get('regionType')=='PROHIBIT']
+        self.assertEqual(len(zones),2)
+        for region in zones:
+            self.assertIn('COMPONENT',region['prohibitType'])
+            q=region['path'][0]
+            self.assertAlmostEqual((q[0]-q[4])*.0127,2.9,4)
+
+    def test_bus(self):
+        from collections import Counter
+        lengths=Counter()
+        for r in rows('docs/routes.csv'):
+            lengths[r['net']]+=math.hypot(float(r['x1'])-float(r['x2']),float(r['y1'])-float(r['y2']))
+        counts=Counter(r['net'] for r in rows('docs/vias.csv'))
+        for row in rows('docs/IO_map.csv'):
+            n=row['signal']
+            p,m=n+'_P',n+'_N'
+            self.assertGreater(min(lengths[p],lengths[m]),18)
+            self.assertLess(abs(lengths[p]-lengths[m]),.05,n)
+            self.assertEqual(counts[p],counts[m])
+        self.assertLess(abs(lengths['M2C_P']-lengths['M2C_N']),.01)
+        self.assertEqual(self.pads['C46','2'],'DACCLK_N')
+        self.assertEqual(self.pads['C47','2'],'DACCLK_P')
+        self.assertLess(abs(lengths['DCLK_P']+lengths['DACCLK_N']-lengths['DCLK_N']-lengths['DACCLK_P']),.01)
+        coupon=rows('sim/pair.csv')
+        self.assertEqual(len(coupon),500)
+        self.assertTrue(95<float(coupon[99]['Zdiff_real_ohm'])<105)
+        self.assertLess(max(float(r['Sdd11_dB']) for r in coupon),-25)
+
+if __name__=='__main__':
     unittest.main()
-
-

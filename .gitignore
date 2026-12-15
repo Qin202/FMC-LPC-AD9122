@@ -12,3 +12,5 @@ sim/case.cir
 sim/bare.cir
 sim/trial*.cir
 *.tmp
+/trace.lib
+/trace.exp
