@@ -1,0 +1,14 @@
+* PLL2 external impedance and internal RC ladder. 1 A small-signal stimulus
+Icp 0 cp AC 1
+R42 cp lf 470
+C43 lf 0 150n
+C48 cp 0 47p
+Rleak vt 0 1T
+Cpad cp 0 0.6p
+R3 cp v3 200
+C3 v3 0 10p
+R4 v3 vt 200
+C4 vt 0 10p
+.ac dec 301 10 100Meg
+.end
+

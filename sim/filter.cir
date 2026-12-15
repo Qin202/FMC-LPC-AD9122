@@ -1,8 +1,8 @@
 * AD9122 differential current to single-ended 50 ohm channel
 .include ../ref/LMH6702.lib
 .param fs=23.4m rt=49.9 rg=120 rb=750 rf=240 freq=200Meg cd=3p
-VDD vp 0 4.5
-VSS vn 0 -4.5
+VDD vp 0 4.44
+VSS vn 0 -4.514
 Ip 0 p SINE({fs/2} {fs/2} {freq}) AC 11.7m
 In 0 n SINE({fs/2} {fs/2} {freq} 0 0 180) AC 11.7m 180
 Rp p 0 {rt}
@@ -23,7 +23,7 @@ Cxm1 m1 0 0.4p
 Cxm2 m2 0 0.4p
 Cxf1 f1 0 0.4p
 Cxf2 f2 0 0.4p
-Vbias bias 0 3.328
+Vbias bias 0 3.306667
 Rb1 f1 0 62
 Rb2 f1 bias {rb}
 Rb3 f2 0 160

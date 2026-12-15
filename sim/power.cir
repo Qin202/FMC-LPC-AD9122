@@ -1,0 +1,12 @@
+* DC feedback network check only. Ideal regulation, no startup or switching
+Vbus bus 0 12
+B6 b5 0 V=V(bus)*0.8/12* (1+43k/8.2k)
+B8 b24 0 V=V(bus)*0.8/12* (1+20k/10k)
+B9 ana 0 V=min(V(b5)-0.2,0.8*(1+47k/15k))
+B10 pll 0 V=min(V(b5)-0.2,0.8*(1+47k/15k))
+B11 dig 0 V=min(V(b24)-0.2,0.8*(1+15k/12k))
+B12 clk 0 V=min(V(b24)-0.2,0.8*(1+15k/12k))
+Bpos vp 0 V=min(V(b5)-0.15,1.2*(1+270k/100k))
+Bneg vn 0 V=-min(V(b5)-0.25,1.22*(1+270k/100k))
+.op
+.end
