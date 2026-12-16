@@ -1,0 +1,27 @@
+FMC-LPC-AD9122
+Copyright (c) 2026 Qin202
+Source location: https://github.com/Qin202/FMC-LPC-AD9122
+
+Hardware and design documentation
+SPDX-License-Identifier: CERN-OHL-P-2.0
+
+The original hardware design, schematics, PCB layout, BOM, design data,
+drawings and accompanying project documentation are licensed under the
+CERN Open Hardware Licence Version 2 - Permissive. The full terms are in
+LICENSES/CERN-OHL-P-2.0.txt. This includes the original hardware materials
+in hardware/, design/ and docs/, and the root README.
+
+Software and simulation
+SPDX-License-Identifier: MIT
+
+Original scripts, tests, simulation inputs, numerical results and related
+software documentation in sim/ and tests/ are licensed under the MIT
+License. The full terms are in LICENSES/MIT.txt.
+
+Each licence applies to its stated materials. Third-party library assets,
+component symbols, footprints, trademarks, models, data sheets and tools
+remain subject to their respective terms. No new rights in third-party
+materials are granted by these licences.
+
+The design is provided without warranty. It has not been verified on
+assembled hardware. Review the engineering notes before fabrication.

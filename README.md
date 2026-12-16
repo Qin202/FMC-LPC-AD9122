@@ -20,7 +20,13 @@
 
 [接地、晶振和输出链验证](docs/ground/verification.md)汇总 88 组 CST 局部求解和 LTspice 复核。六层局部模型中，AD9122 六个地脚对参考面的 1 GHz 阻抗下降约 70% 至 84%。20 MHz 晶振与 C40 的铜回路阻抗下降 15.5%。慢边沿条件仍有相噪风险，实测前不能保证抖动或 SFDR。
 
-查阅 [目标验收表](docs/acceptance.md)、[设计与制造注意事项](docs/engineering.md)、[演示提纲](docs/demo.md)、[BOM](design/BOM.csv)、[FMC 选脚](docs/IO_map.csv)、[走线长度](docs/timing.csv)。仓库按作者要求保持私有，尚未公开参赛。记录可用 git log --reverse --oneline 查阅。
+查阅 [目标验收表](docs/acceptance.md)、[设计与制造注意事项](docs/engineering.md)、[演示提纲](docs/demo.md)、[BOM](design/BOM.csv)、[FMC 选脚](docs/IO_map.csv)、[走线长度](docs/timing.csv)。开发记录可用 `git log --reverse --oneline` 查阅。
+
+## 开源许可
+
+[GitHub 项目主页](https://github.com/Qin202/FMC-LPC-AD9122) 提供嘉立创 EDA 工程、BOM、测试及仿真资料。原创硬件设计与配套文档采用 [CERN-OHL-P-2.0](LICENSES/CERN-OHL-P-2.0.txt)，原创脚本、测试及仿真资料采用 [MIT](LICENSES/MIT.txt)。两者均允许商用、修改与再发布，请按对应许可保留必要声明。第三方库资源、商标、模型及工具遵循各自条款，具体范围见 [LICENSE](LICENSE)。
+
+硬件设计 © 2026 Qin202，按 CERN-OHL-P-2.0 许可提供。设计未经实板验证，不提供担保。
 
 ## 复现检查
 
