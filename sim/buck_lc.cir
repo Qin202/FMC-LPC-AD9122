@@ -1,0 +1,24 @@
+* FMC-LPC AD9122 L1/L3 PWM output network, not a controller macro-model.
+* Defaults: U6 nominal input, FTC404020S2R2MGCA worst tabulated DCR.
+* Use buck_lc.py to regenerate paired cases. All values in SI units.
+.param vi=12 vo=4.99512195122 io=0.65 fs=2.5Meg
+.param lval=2.2u rdc=36m ceff=22u esr=3m
+.param rh=90m rl=40m
+.param per={1/fs} duty={(vo+io*(rdc+rl))/(vi-io*(rh-rl))}
+.param rip={(vi-vo-io*(rdc+rh))*duty*per/lval}
+* Duty feedforward includes low and high switch drops. 0.5 ns ramps.
+Vdrive drv 0 PULSE(0 {vi} 0 0.5n 0.5n {per*duty-0.5n} {per})
+Rbridge drv sw R=rl+(rh-rl)*V(drv)/vi
+Lout sw vout {lval} Rser={rdc} IC={io-rip/2}
+Cout vout 0 {ceff} Rser={esr} IC={vo}
+Iload vout 0 {io}
+.options plotwinsize=0 numdgt=9 reltol=1e-5
+.save V(vout) I(Lout)
+.tran 0 {400*per} 0 {per/200} uic
+.meas TRAN peak MAX I(Lout) FROM {380*per} TO {400*per}
+.meas TRAN valley MIN I(Lout) FROM {380*per} TO {400*per}
+.meas TRAN rmsamps RMS I(Lout) FROM {380*per} TO {400*per}
+.meas TRAN outavg AVG V(vout) FROM {380*per} TO {400*per}
+.meas TRAN ripple PP V(vout) FROM {380*per} TO {400*per}
+.meas TRAN previous PP V(vout) FROM {360*per} TO {380*per}
+.end

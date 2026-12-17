@@ -28,6 +28,8 @@ FMC 总线的 16 对数据、FRAME 和 DCI 已按平面铜线配到 34.000 mm，
 
 查阅 [目标验收表](docs/acceptance.md)、[设计与制造注意事项](docs/engineering.md)、[演示提纲](docs/demo.md)、[BOM](design/BOM.csv)、[FMC 选脚](docs/IO_map.csv)、[走线长度](docs/timing.csv)。开发记录可用 `git log --reverse --oneline` 查阅。
 
+两路 TPS62130 的 L1、L3 使用长江微电 [FTC404020S2R2MGCA](https://item.szlcsc.com/41398071.html)（2.2 µH，C39676070）。见[选料和功率级验证](docs/engineering.md#降压电感)及[电源局部](docs/电源局部.png)。
+
 ## 开源许可
 
 [GitHub 项目主页](https://github.com/Qin202/FMC-LPC-AD9122) 提供嘉立创 EDA 工程、BOM、测试及仿真资料。原创硬件设计与配套文档采用 [CERN-OHL-P-2.0](LICENSES/CERN-OHL-P-2.0.txt)，原创脚本、测试及仿真资料采用 [MIT](LICENSES/MIT.txt)。两者均允许商用、修改与再发布，请按对应许可保留必要声明。第三方库资源、商标、模型及工具遵循各自条款，具体范围见 [LICENSE](LICENSE)。
@@ -43,13 +45,14 @@ winget install -e --id Python.Python.3.12
 python tests/test_design.py -v
 ~~~
 
-预期输出为 10 项 OK。也可单独运行以下案例。
+预期输出为 11 项 OK。也可单独运行以下案例。
 
 |命令|输入和预期结果|
 |---|---|
 |python tests/test_design.py Design.test_pinmap -v|用分模块连接表检查 636 个定义，18 对信号逐端同名，H02、D30、D31 未接|
 |python tests/test_design.py Design.test_geometry -v|150 个器件同面，QFN 邻件间隔至少 1 mm，实际过孔及最小孔径规则均通过|
 |python tests/test_design.py Design.test_power -v|两颗 10 µF 和十三颗 22 µF 的封装料号正确，电源模块对齐，检查各区供电和热预算|
+|python tests/test_design.py Design.test_buck_inductors -v|查 L1、L3 料号、开关端与输出端、1 mm 净距和 12 组 LTspice 数据|
 |python tests/test_design.py Design.test_filter -v|两路滤波器物料匹配，41 组参数和 6 组走线模型的群延迟起伏都小于 0.21 ns|
 |python tests/test_design.py Design.test_bus -v|36 根线按中心线弧长取至 0.001 mm 均为 34.000 mm，核对时钟极性与 ADS 直段阻抗|
 |python tests/test_design.py Design.test_rounded_paths -v|逐段比对工程中的原生圆弧和导出表，核对两路 DAC 到运放的实际串联路径及两臂长度差|
@@ -75,11 +78,14 @@ python sim/run.py sim/filter.cir sim/filter200.cir sim/AD9122_LPF.asc sim/power.
 python sim/sweep.py
 python sim/routed.py
 python sim/budget.py
+python sim/buck_lc.py
 python sim/ground/spice.py xo
 python sim/ground/check_clock25.py
 ~~~
 
 用 LTspice 打开 sim/AD9122_LPF.asc 可编辑电路。filter200 的 200 MHz 理想正弦输入示例在 50 Ω 上得到约 1.109 Vpp，未校准满幅。corners.csv 应有 41 行数据，routed.csv 有 6 行，pll_margin.csv 有 36 行。最初用于方案比较的 output.cir 和 response.cir 不对应最终 BOM。
+
+单独复算降压电感只需 Python 标准库和 LTspice。运行 `python sim/buck_lc.py` 后，sim/buck_lc.csv 应有 12 行数据。新电感在 budget 条件下的峰值电流约为 0.915 A 和 1.078 A。模型范围限于固定频率、连续导通的功率级。
 
 在有许可的 Keysight ADS 2027 环境中运行以下脚本。其他安装目录可预设 HPEESOF_DIR。预期生成 1200 个差分滤波器频点及 500 个耦合线频点。
 

@@ -101,6 +101,43 @@ class Design(unittest.TestCase):
         self.assertLess(max(float(r["Tj_est_C_at_55C"]) for r in power if r["rail"]!="single_buck_DIG"),100)
         self.assertGreater(min(float(r["W_load_loss"]) for r in power if r["rail"]=="single_buck_DIG"),2)
 
+    def test_buck_inductors(self):
+        part = "FTC404020S2R2MGCA"
+        original = "XFL4020-222MEB"
+        pins = {(p["ref"], p["pin"]): p for p in rows("docs/ground/pins.csv")}
+        results = rows("sim/buck_lc.csv")
+        by_case = {(r["ref"], r["case"], r["mpn"]): r for r in results}
+        self.assertEqual(len(results), 12)
+        self.assertEqual(len(by_case), len(results))
+        for ref, ic, sw, rail in [("L1", "U6", "SW6", "B5V0"), ("L3", "U8", "SW8", "B2V4")]:
+            b = self.bom[ref]
+            self.assertEqual((b["mpn"], b["lcsc"], b["value"], b["footprint"]),
+                             (part, "C39676070", "2.2uH", "IND-SMD_L4.1-W4.1_FTC404020S"))
+            for pin, net in (("1", sw), ("2", rail)):
+                self.assertEqual(self.pads[ref, pin], net)
+                self.assertEqual(pins[ref, pin]["net"], net)
+            self.assertEqual(self.pads[ic, "7"], "GND")
+            self.assertEqual(self.pads[ic, "14"], rail)
+            # Half-widths of the actual 61 mil inductor and 33.5 mil IC lands.
+            left = min(float(pins[ic, p]["x_mm"]) for p in "123") - 33.5*.0254/2
+            right = float(pins[ref, "1"]["x_mm"]) + 61*.0254/2
+            self.assertGreaterEqual(left - right, 1.0)
+            for case in ("budget", "low_LC", "3A_screen"):
+                new, old = (by_case[ref, case, name] for name in (part, original))
+                for column in ("vin_V", "target_V", "load_A", "MHz", "uH", "Ceff_uF", "ESR_mohm"):
+                    self.assertEqual(new[column], old[column])
+                self.assertEqual(float(new["DCR_mohm"]), 36.)
+                self.assertGreater(float(new["Imin_A"]), 0)
+                self.assertAlmostEqual(float(new["DCR_loss_mW"]), 36*float(new["Irms_A"])**2, places=3)
+                self.assertLess(abs(float(new["Vavg_V"])-float(new["target_V"])), .002)
+                # Typical 25 C part data, not guaranteed hot limits.
+                self.assertLess(1.2*float(new["Ipeak_A"]), 9.5)
+                self.assertLess(float(new["Irms_A"]), 5.5)
+                self.assertAlmostEqual(float(new["Ipeak_x1.2_A"]), 1.2*float(new["Ipeak_A"]), places=5)
+                if case != "3A_screen":
+                    self.assertLess(float(new["Ipeak_A"]), 3.6)
+                self.assertLess(abs(float(new["ripple_mVpp"])-float(old["ripple_mVpp"])), .1)
+
     def test_filter(self):
         for i in range(2):
             self.assertEqual([self.bom[f"C{120+3*i+j}"]["value"] for j in (0,2,1)],["2.2pF","8.2pF","4.7pF"])
