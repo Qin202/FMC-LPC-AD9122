@@ -1,13 +1,17 @@
 from pathlib import Path
 import csv,math,itertools,subprocess
 from sweep import run,root,np
+# 25 MHz OSCin, R=1, no doubler. The total feedback divisor includes P.
+fref=25_000_000
+feedback=3*40
+assert fref*feedback==3_000_000_000
 with (root/'pll_margin.csv').open('w',newline='') as f:
  w=csv.writer(f);w.writerow(['kvco_MHz_V','cp_pad_pF','c43_nF','unity_kHz','PM_deg'])
  for cap,c43 in itertools.product([.3,.6,1.,2.],[120,150,180]):
   s=(root/'pll.cir').read_text().replace('0.6p',str(cap)+'p').replace('150n',str(c43)+'n')
   m=run(s);freq=m['frequency'].real
   for kv in [17,20,23]:
-   T=m['v(vt)']*.0032*(kv*1e6)/(150*2j*np.pi*freq)
+   T=m['v(vt)']*.0032*(kv*1e6)/(feedback*2j*np.pi*freq)
    i=np.where(abs(T)<1)[0][0]
    w.writerow([kv,cap,c43,round(freq[i]/1000,3),round(180+np.angle(T[i],deg=True),3)])
 with (root/'power_budget.csv').open('w',newline='') as f:

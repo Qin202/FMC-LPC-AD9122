@@ -22,7 +22,9 @@ FMC 总线的 16 对数据、FRAME 和 DCI 已按平面铜线配到 34.000 mm，
 
 [嘉立创实图](docs/PCB.png) · [高速总线](docs/高速总线.png) · [模拟输出](docs/模拟输出.png) · [电源局部](docs/电源局部.png) · [AD9122 接地](docs/ground/IC.png) · [时钟](docs/ground/PLL.png) · [晶振定位](docs/ground/locator.png) · [调整对比](docs/ground/TCXO.png)
 
-[接地、晶振和输出链验证](docs/ground/verification.md)汇总 88 组 CST 局部求解和 LTspice 复核。六层局部模型中，AD9122 六个地脚对参考面的 1 GHz 阻抗下降约 70% 至 84%。20 MHz 晶振与 C40 的铜回路阻抗下降 15.5%。慢边沿条件仍有相噪风险，实测前不能保证抖动或 SFDR。
+时钟采用 **杭晶 8122H 25 MHz TCXO 和 LMK04828BI**，母卡沿用 1.8 V 只写控制接口。[PLL2 分频设置](docs/lmk04828_25mhz.csv)中 P=3、N=40，输出目标为 1 GHz、250 MHz。寄存器表只含分频相关字段。
+
+[接地、晶振和输出链验证](docs/ground/verification.md)收录 88 组历史 CST 局部求解，另有两档新晶振网格。AD9122 六个地脚对参考面的 1 GHz 阻抗下降约 70% 至 84%。新板 Y1 与 C40 的局部回路在 25 MHz 约为 81.36 mΩ。慢边沿条件仍有相噪风险，实测前不能保证抖动或 SFDR。
 
 查阅 [目标验收表](docs/acceptance.md)、[设计与制造注意事项](docs/engineering.md)、[演示提纲](docs/demo.md)、[BOM](design/BOM.csv)、[FMC 选脚](docs/IO_map.csv)、[走线长度](docs/timing.csv)。开发记录可用 `git log --reverse --oneline` 查阅。
 
@@ -56,7 +58,7 @@ python tests/test_design.py -v
 
 上述测试读取工程和导出表，不会启动 EDA 或重新求解电路。PCB 变更后，重新铺铜、执行详细 DRC、导出走线和钻孔并核查后再更新记录。检查阈值用于本版回归，不代表仪器实测规格。
 
-用下面的命令从复数 S 参数重新计算阻抗，并核对晶振布线、导体连接记录、电源铜面和 LTspice 数据。预期新增 8 项测试通过。原有 88 个模型、123 个局部测点、68 行六层结果，另含 8 组输出走线电磁求解。可在没有 CST 和 LTspice 的电脑上运行。重新建模和求解见[仿真说明](sim/ground/README.md)。
+用下面的命令从复数 S 参数重新计算阻抗，并核对晶振布线、导体连接记录、电源铜面和 LTspice 数据。预期新增 8 项测试通过。原有 88 个模型、123 个局部测点、68 行六层结果，另含 8 组输出走线和 2 组 25 MHz 晶振区电磁求解。可在没有 CST 和 LTspice 的电脑上运行。重新建模和求解见[仿真说明](sim/ground/README.md)。
 
 ~~~powershell
 python -m pip install numpy "shapely>=2.1"
@@ -73,6 +75,8 @@ python sim/run.py sim/filter.cir sim/filter200.cir sim/AD9122_LPF.asc sim/power.
 python sim/sweep.py
 python sim/routed.py
 python sim/budget.py
+python sim/ground/spice.py xo
+python sim/ground/check_clock25.py
 ~~~
 
 用 LTspice 打开 sim/AD9122_LPF.asc 可编辑电路。filter200 的 200 MHz 理想正弦输入示例在 50 Ω 上得到约 1.109 Vpp，未校准满幅。corners.csv 应有 41 行数据，routed.csv 有 6 行，pll_margin.csv 有 36 行。最初用于方案比较的 output.cir 和 response.cir 不对应最终 BOM。

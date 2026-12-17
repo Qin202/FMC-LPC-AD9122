@@ -207,4 +207,6 @@ if __name__=='__main__':
     for name in use:
         stem=args.tag+'_'+name
         freq=(20,100,200,500,1000,2000) if name=='TCXO' else (100,200,500,1000,2000)
+        if name=='TCXO' and args.tag=='h25':
+            freq=(20,25,50,100,200,500,1000,2000)
         build((args.geometry or args.dest)/(stem+'.stack.json'),args.dest/(stem+args.suffix+'.json'),tol=args.tol,maxpass=args.maxpass,freq=freq)

@@ -16,7 +16,9 @@
 
 采用 [嘉立创 3313 六层叠层](https://jlcpcb.com/impedance) 的建模值，外层参考面相距 0.0994 mm。L1 元件与信号，L2 和 L5 地，L3 控制及 5 V、负电源，L4 电源分区，L6 高速及控制。需按实际板厂确认压合、阻焊和阻抗。第一次和第二次布局分别在 14 个分区及整板运行 36、48 轮参数搜索，随后比较 576 组选脚、192 组电源布局和 132 组收拢方案。搜索 CSV 与 selected.json 保留过程数据，最终位置见 [placement.csv](../design/placement.csv)。
 
-[LMK04828BI](https://www.ti.com/lit/ds/symlink/lmk04828.pdf) 采用 [ASTX-H12](https://abracon.com/Oscillators/ASTX-H12.pdf) 20 MHz TCXO，温稳目标 ±2.5 ppm。规划 PLL2 单环，参考不倍频，R=1、P=3、N=50，VCO1 3 GHz。除 3 开启占空比校正供 DAC，除 12 输出 250 MHz 至母卡。CP2 全长 2.708 mm，LF2 为 1.219 mm，均无过孔。3.2 mA 电荷泵、负极性设置与内部 RC 需与 SPI 配置一致。36 组线性模型交越约 27.2 至 37.0 kHz，相位裕量 83.8° 至 86.6°，未覆盖参考杂散和非线性锁定。母卡需提供 M2C 差分端接，LMK 配置口按只写使用，禁止把不兼容的读回电平送入 FPGA。
+[LMK04828BI](https://www.ti.com/lit/ds/symlink/lmk04828.pdf) 采用 [杭晶 8122H-Y25.000NL33DTL](https://item.szlcsc.com/58847527.html) 25 MHz CMOS TCXO，标称温稳 ±2 ppm。PLL2 单环，参考不倍频，R=1、P=3、N=40，VCO1 为 3 GHz。除 3 开启占空比校正供 DAC，除 12 输出 250 MHz 至母卡。CP2 全长 2.708 mm，LF2 为 1.219 mm，均无过孔。3.2 mA 电荷泵、负极性设置与内部 RC 需与 SPI 配置一致。36 组线性模型交越约 34.0 至 46.2 kHz，相位裕量 84.8° 至 87.0°，未覆盖参考杂散和非线性锁定。母卡需提供 M2C 差分端接。LMK 的数字输入 VIH 下限 1.2 V，VIL 上限 0.4 V，母卡按 1.8 V 只写控制，禁止把不兼容的读回电平送入 FPGA。
+
+[25 MHz 分频寄存器表](lmk04828_25mhz.csv)仅覆盖 PLL2 的 0x160 至 0x168。上电初始化仍需配置 VCO 选择、反馈路径、环路、输出格式、同步、复位与锁定检测。使能频率校准时写 0x168 会触发校准，须遵守 TI 手册的完整初始化顺序。正常反馈下 N=40，N_CAL 一并设为 40，0x165、0x168 均为 0x28。参考输入使用有源时钟，PLL2_XTAL_EN=0、PLL2_REF_2X_EN=0、OSCin_FREQ=0，P=3，因此 0x162 为 0x60。未烧写或验证母卡固件。
 
 [AD9122](https://www.analog.com/media/en/technical-documentation/data-sheets/ad9122.pdf) 规划每通道输入 500 MSPS，16 位总线交替传输 I/Q，500 MHz DCI 双沿、每线 1 Gb/s，2 倍插值至 1 GSPS。C46 和 C47 交叉极性使 1 GHz 采样时钟全程顶层，等效反相 500 ps。两条线要按 DCLK_P 加 DACCLK_N、DCLK_N 加 DACCLK_P 统计。上电需重新定相、验证 FIFO 和数据眼图。第二路电流输出以相反极性接入放大器，偏移二进制可逐位取反，二补码用饱和取负。[时序表](timing.csv) 按 5.95 ps/mm、每孔 10.5 ps 粗估，vs_DCI 仅供数据和 FRAME 参考。ADS 耦合线测试仅覆盖无阻焊直段，不含蛇形耦合、连接器和过孔。
 
@@ -28,4 +30,4 @@
 
 12 V 经两颗 [TPS62130](https://www.ti.com/lit/ds/symlink/tps62130.pdf) 产生约 5 V、2.4 V。前者供 [LM27762](https://www.ti.com/lit/ds/symlink/lm27762.pdf) 和两路 3.3 V [TPS7A91](https://www.ti.com/lit/ds/symlink/tps7a91.pdf)，后者供两路 1.8 V。按 0.75 A 数字负载，5 V 直接降至 1.8 V 约耗散 2.40 W，2.4 V 前级则约 0.45 W。串接两路 LDO 只分摊热量。按环境 55 °C、热阻 62.5 °C/W，平均分摊时每路结温仍约 130 °C。预算中的电流是设计假设，未覆盖器件最大电流、热耦合与供电时序。C50、C58 为 0603 35 V 10 µF，另十三颗为 0603 25 V 22 µF。需核实实物料号与 12 V 偏置下有效容量。
 
-本次立创商城页面参考值为 [LMK04828BI](https://item.szlcsc.com/494539.html) 约 111.87 元、[TPS62130](https://item.szlcsc.com/44583.html) 约 3.89 元、[TPS7A91](https://item.szlcsc.com/3086753.html) 约 3.90 元、[10 µF 输入电容](https://item.szlcsc.com/7062585.html) 约 0.178 元。数量阶梯和库存变化会影响价格，尚未形成整板含工艺报价。
+Y1 在立创商城的页面参考价约 5.28 元，旧 [ASTX-H12](https://item.szlcsc.com/2102120.html) 约 23.75 元，起订量不同。其余器件沿用前次立创商城查询结果，[LMK04828BI](https://item.szlcsc.com/494539.html) 约 111.87 元、[TPS62130](https://item.szlcsc.com/44583.html) 约 3.89 元、[TPS7A91](https://item.szlcsc.com/3086753.html) 约 3.90 元、[10 µF 输入电容](https://item.szlcsc.com/7062585.html) 约 0.178 元。数量阶梯和库存变化会影响价格，尚未形成整板含工艺报价。

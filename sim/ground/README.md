@@ -84,6 +84,18 @@ python sim/ground/plot_board.py local/ground/hardware/fabcheck.zip docs
 
 最后一条命令会更新 docs 的铜图，工程中的时钟定位框只加在查看图上。提取脚本按本项目坐标和层名编写。若改变器件、退让边界、板厂格式或端口位置，先更新 probes.json、stack.py 的窗口与端口，检查是否保留了完整供电、地回路和投影区域，再重新求解。
 
+## 25 MHz 参考版
+
+新板的 Y1.1 与电源断开。以当前制造图重建六层局部几何，单独归档到 clock25，保留旧版 20 MHz 数据供对照。下列第一条命令直接使用存档，核对 BOM、分频字段、端口和两档网格。25 MHz 时加密网格的 Y1.2 自阻抗模约 17.54 mΩ，Y1/C40 回路约 81.36 mΩ。后四条命令按需重建求解，需给出一个未使用的输出目录及本机 CST 授权。
+
+~~~powershell
+python sim/ground/check_clock25.py
+$job = "local/ground/replay25"
+python sim/ground/stack.py h25 TCXO --geometry sim/ground/clock25/geometry --dest $job
+python sim/ground/stack.py h25 TCXO --geometry sim/ground/clock25/geometry --dest $job --tol 0.0015 --maxpass 11 --suffix _fine
+& 'C:\Program Files\CST Studio Suite 2026\Python\python.exe' -u sim/ground/run_cst.py "$job/h25_TCXO.json" "$job/h25_TCXO_fine.json"
+~~~
+
 ## LTspice 复核
 
 按[主说明](../../README.md)安装 LTspice，准备 ref/LMH6702.lib 后再运行滤波器。晶振测试不需要该商用模型。命令在工程根目录依次执行，会重写对应输出及标称网表。
@@ -94,7 +106,7 @@ python sim/ground/spice.py filter
 python sim/run.py sim/AD9122_LPF_TCXO.cir sim/AD9122_LPF_EM.cir
 ~~~
 
-预期 docs/ground/osc_input.csv 有 5 组边沿数据，output_check.csv 有 10 组模拟链路数据。后两份网表和同名 plt 用于重现中间条件的交流增量波形及 CH1 增益校准后的幅相图。滤波器的两次固定频点拟合均只用单脚自阻抗，不能替代全波联合仿真。所有数值检查依赖 Python 断言，请保留默认模式。
+预期 docs/ground/osc_input.csv 有 5 组工作范围内的边沿数据，divider25.csv 有 8 组新旧分压及电源超范围对照，output_check.csv 有 10 组模拟链路数据。后两份网表和同名 plt 用于重现中间条件的交流增量波形及 CH1 增益校准后的幅相图。滤波器的两次固定频点拟合均只用单脚自阻抗，不能替代全波联合仿真。所有数值检查依赖 Python 断言，请保留默认模式。
 
 ## 双路输出等长及电磁联合仿真
 

@@ -54,23 +54,23 @@ def oscillator(d,rail,swing,tr,driver,cinput,tol):
     # Single-ended excitation centred around the AC common mode. The initial
     # ramp suppresses artificial capacitor offset at the operating point.
     t0,t1,t2,t3,t4=lengths()
-    y,l1=fit(d['after_REF'],'Y1.2',200)
+    y,l1=fit(d['h25_TCXO_fine'],'Y1.2',200)
     r,l2=fit(d['after_CLKS'],'R41.2',200)
     u,l3=fit(d['after_REF'],'C42.2',200)
     v=rail*swing/2
     t=tr/.8
-    return f"""* 20 MHz TCXO to LMK04828 OSCin, incremental voltages
+    return f"""* 25 MHz 8122H to LMK04828 OSCin, incremental voltages
 Vinit init 0 PWL(0 0 .1n 1)
-Vclk clk 0 PULSE({-v} {v} 2n {t}n {t}n {25-t}n 50n)
+Vclk clk 0 PULSE({-v} {v} 2n {t}n {t}n {20-t}n 40n)
 Bdrv drv gy V=V(init)*V(clk)
 Rdriver drv xo {driver}
 Cpad xo 0 0.60p
 LY1 gy 0 {l1} Rser={y}
 T0 xo 0 a 0 Z0=50 TD={t0}p
-R40 a b {330*(1+tol)}
+R40 a b {470*(1+tol)}
 T1 b 0 c 0 Z0=50 TD={t1}p
 T2 b 0 e 0 Z0=50 TD={t2}p
-R41 c gr {510*(1-tol)}
+R41 c gr {1000*(1-tol)}
 LR41 gr 0 {l2} Rser={r}
 C41 e acp 10n Rser=0.08 Lser=0.45n
 C42 acn gn 10n Rser=0.08 Lser=0.45n
@@ -102,7 +102,7 @@ def waveform(deck):
     time=abs(v['time'])*1e9
     assert time[0]<1e-4 and time[-1]>204.9, 'Expected full transient starting at zero'
     s=v['v(osc_p)'].astype(float)-v['v(osc_n)']
-    i=(time>=140)&(time<190)
+    i=(time>=155)&(time<195)
     lo,hi=s[i].min(),s[i].max()
     def edge(a,b,rise):
         ix=(time>=a)&(time<=b)
@@ -113,12 +113,15 @@ def waveform(deck):
             j=np.where((y[:-1]<level)&(y[1:]>=level))[0][0]
             return x[j]+(x[j+1]-x[j])*(level-y[j])/(y[j+1]-y[j])
         return (hi-lo)*.60/(cross(.8)-cross(.2))
-    return hi-lo,edge(149,166,True),edge(174,191,False)
+    return hi-lo,edge(155,178,True),edge(178,201,False)
 def clock(d):
+    d={**d,**read(root/'clock25')}
     rows=[]
+    # Both parts share PLL_3V3. Sweep the TI operating range (3.15 to
+    # 3.45 V). 80% swing combined with 8 ns is an extra stress assumption.
     for label,rail,swing,tr,ro,cin,tol in [
-        ('slow',2.97,.8,5,60,2.5,.01),('hot_low',2.97,.8,5,30,1.5,.01),
-        ('fast',3.63,1.,.8,12,1.,-.01),('loaded',3.63,1.,5,60,2.5,-.01),
+        ('slow',3.15,.8,8,60,2.5,.01),('hot_low',3.15,.8,8,30,1.5,.01),
+        ('fast',3.45,1.,.8,12,1.,-.01),('loaded',3.45,1.,8,60,2.5,-.01),
         ('mid',3.3,.94,2.5,30,1.5,0)]:
         s=oscillator(d,rail,swing,tr,ro,cin,tol)
         v=waveform(s)
@@ -127,6 +130,18 @@ def clock(d):
         print(label,*(round(float(x),5) for x in v),flush=True)
         rows.append([label,rail,swing,tr,ro,cin,tol,*v])
     write(out,'osc_input','corner VDD_V swing_fraction tr10_90_ns source_ohm load_pF divider_error Vpp rise20_80_V_ns fall20_80_V_ns',rows)
+    # Same launch and oscillator model, isolate the effect of the resistor swap.
+    # Include the former +/-10% stress range separately from the operating range.
+    extra=[]
+    for label,rail,swing,tr,ro,cin,tol in [
+        ('low',3.15,.8,8,60,2.5,.01),('high',3.45,1.,.8,12,1.,-.01),
+        ('outside_low',2.97,.8,8,60,2.5,.01),('outside_high',3.63,1.,.8,12,1.,-.01)]:
+        src=oscillator(d,rail,swing,tr,ro,cin,tol)
+        for a,b in [(330,510),(470,1000)]:
+            net=src.replace(f'R40 a b {470*(1+tol)}',f'R40 a b {a*(1+tol)}')
+            net=net.replace(f'R41 c gr {1000*(1-tol)}',f'R41 c gr {b*(1-tol)}')
+            extra.append([label,rail,swing,tr,ro,cin,tol,a,b,*waveform(net)])
+    write(out,'divider25','corner VDD_V swing_fraction tr10_90_ns source_ohm load_pF divider_error R40_ohm R41_ohm Vpp rise20_80_V_ns fall20_80_V_ns',extra)
 if __name__=='__main__':
     d=read()
     if 'xo' in sys.argv or len(sys.argv)==1:clock(d)

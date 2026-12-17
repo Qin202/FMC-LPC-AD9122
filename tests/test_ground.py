@@ -101,7 +101,11 @@ class Ground(unittest.TestCase):
         by_net=defaultdict(list)
         for pin in pins:
             by_net[pin["net"]].append(pin["ref"]+"."+pin["pin"])
-        self.assertEqual((len(copper),len(pins),len(by_net.pop(""))),(118,683,89))
+        isolated=by_net.pop("")
+        self.assertEqual((len(copper),len(pins),len(isolated)),(118,683,90))
+        self.assertIn("Y1.1",isolated)
+        self.assertNotIn("Y1.1",by_net["PLL_3V3"])
+        self.assertIn("Y1.4",by_net["PLL_3V3"])
         self.assertEqual((sum(vias.values()),vias["GND"]),(361,229))
         self.assertEqual({r["net"] for r in copper},set(by_net))
         for row in copper:
@@ -175,6 +179,23 @@ class Ground(unittest.TestCase):
         self.assertLess(max(abs(estimates[0]-estimates[1])),.15)
 
     def test_circuit_screens(self):
+        import check_clock25
+        self.assertEqual(check_clock25.plan(),3000)
+        new_points=check_clock25.evaluate()
+        self.assertEqual(len(new_points),16)
+        stored=rows(DOC/"clock25.csv")
+        self.assertEqual(len(stored),len(new_points))
+        for actual,record in zip(new_points,stored):
+            self.assertEqual(actual[0],record["case"])
+            self.assertEqual(actual[1],int(record["MHz"]))
+            self.assertAlmostEqual(actual[5],float(record["loop_abs_mOhm"]),5)
+        self.assertEqual({p["pin"]:p["net"] for p in rows(DOC/"pins.csv") if p["ref"]=="Y1"},
+                         {"1":"","2":"GND","3":"XO","4":"PLL_3V3"})
+        divider=rows(DOC/"divider25.csv")
+        self.assertEqual(len(divider),8)
+        slow={r["R40_ohm"]:float(r["rise20_80_V_ns"]) for r in divider if r["corner"]=="low"}
+        self.assertLess(slow["330"],.15)
+        self.assertGreater(slow["470"],.15)
         clock=rows(DOC/"osc_input.csv")
         self.assertEqual(len(clock),5)
         for row in clock:

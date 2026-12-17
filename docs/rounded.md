@@ -25,7 +25,7 @@
 
 模拟滤波器和运放输入之间原有的直线主干保持原位。桥接电容、对地电阻、偏置及运放反馈支路不计入串联路径。第二路从首颗电感起 P/N 网名与 DAC 端对调。时钟从 U4.1 经 DCLK_P、C46 和 DACCLK_N 到 U1.3，另一臂从 U4.2 经 DCLK_N、C47 和 DACCLK_P 到 U1.2。
 
-参阅[总线分网表](timing.csv)、[独立路径及配对](differential_paths.csv)、[总线画布](bus_arcs.png)和[时钟画布](clock_arcs.png)。[直线表](routes.csv)保留原有的七列，另存[原生圆弧表](arcs.csv)。两个文件合计 2 511 个图元，前七列单位相同，角度列用度，正值逆时针。脚本可调用 [read_traces 与 trace_length](../sim/ground/trace_geometry.py) 同时读取和计算。嘉立创的图层编号 1、2 分别为 L1、L6。
+参阅[总线分网表](timing.csv)、[独立路径及配对](differential_paths.csv)、[总线画布](bus_arcs.png)和[时钟画布](clock_arcs.png)。[直线表](routes.csv)保留原有的七列，另存[原生圆弧表](arcs.csv)。两个文件合计 2 510 个图元，前七列单位相同，角度列用度，正值逆时针。脚本可调用 [read_traces 与 trace_length](../sim/ground/trace_geometry.py) 同时读取和计算。嘉立创的图层编号 1、2 分别为 L1、L6。
 
 ## 时序及回流
 

@@ -1,15 +1,15 @@
-* 20 MHz TCXO to LMK04828 OSCin, incremental voltages
+* 25 MHz 8122H to LMK04828 OSCin, incremental voltages
 Vinit init 0 PWL(0 0 .1n 1)
-Vclk clk 0 PULSE(-1.551 1.551 2n 3.125n 3.125n 21.875n 50n)
+Vclk clk 0 PULSE(-1.551 1.551 2n 3.125n 3.125n 16.875n 40n)
 Bdrv drv gy V=V(init)*V(clk)
 Rdriver drv xo 30
 Cpad xo 0 0.60p
-LY1 gy 0 1.0185629941484752e-10 Rser=0.006043786026779899
+LY1 gy 0 1.0203716769688294e-10 Rser=0.006045481150751106
 T0 xo 0 a 0 Z0=50 TD=6.940556p
-R40 a b 330
+R40 a b 470
 T1 b 0 c 0 Z0=50 TD=5.340720000000004p
 T2 b 0 e 0 Z0=50 TD=5.047741999999998p
-R41 c gr 510
+R41 c gr 1000
 LR41 gr 0 8.088119103678911e-11 Rser=0.00505337273784621
 C41 e acp 10n Rser=0.08 Lser=0.45n
 C42 acn gn 10n Rser=0.08 Lser=0.45n
