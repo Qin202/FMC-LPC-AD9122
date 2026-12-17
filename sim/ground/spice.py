@@ -7,6 +7,7 @@ from metrics import write
 sim=root.parent
 sys.path.insert(0,str(sim))
 from sweep import case,exe
+from trace_geometry import read_traces, trace_length
 out=sim.parent/'docs'/'ground'
 temp=sim.parent/'local'/'ground'/'spice'
 def fit(r,port,mhz):
@@ -41,9 +42,8 @@ def channels(d):
     header='channel return_model ref_MHz LF_Vpp at200_Vpp pb_min_dB pb_max_dB gd_min_ns gd_max_ns ripple_ns residual_deg worst_image_dB ZdiffLF_ohm Zdiff200_ohm CM_ratio_pct calibrated_peak_mA scaled_LF_Vpp scaled_200_Vpp'
     write(out,'output_check',header,rows)
 def lengths():
-    with (sim.parent/'docs'/'routes.csv').open(encoding='utf-8-sig') as f:
-        tracks=list(csv.DictReader(f))
-    def distance(r):return np.hypot(float(r['x1'])-float(r['x2']),float(r['y1'])-float(r['y2']))
+    tracks=read_traces(sim.parent/'docs')
+    distance=trace_length
     def segments(n):return [r for r in tracks if r['net']==n]
     def total(n):return sum(map(distance,segments(n)))
     parts=segments('XOD')

@@ -1,8 +1,8 @@
 metric,before,after
 XO_total_mm,1.21666,1.16648
 XOD_total_mm,2.2401288,1.74596
-OSC_P_total_mm,1.913987,1.8313595
-OSC_N_total_mm,1.70688,1.7479286
+OSC_P_total_mm,1.913987,1.7517828
+OSC_N_total_mm,1.70688,1.7517836
 CP2_total_mm,2.7080844,2.7080844
 LF2_total_mm,1.219,1.219
 PLL_CS_N_total_mm,35.8537909,36.8975204
@@ -16,4 +16,4 @@ PLL_RST_under_Y1_mm2,0.39,0.0
 PLL_RST_Y1_projected_clearance_mm,0.0,0.03514
 Y1_local_via_count,1,2
 C40_to_Y1_via_spacing_mm,6.1061085,2.4463101
-M2C_N_local_L5_edge_clearance_mm,0.07851,1.30967
+M2C_N_local_L5_edge_clearance_mm,0.07851,1.3096701

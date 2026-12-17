@@ -1,5 +1,6 @@
 """Generate LTspice line models from EasyEDA trace and pad exports. No field extraction."""
 from sweep import root,case,np
+from ground.trace_geometry import read_traces, trace_length
 import csv,math
 def rows(s):
  with open(root.parent/'docs'/s,encoding='utf-8-sig') as f:return list(csv.DictReader(f))
@@ -11,7 +12,7 @@ def deck(ch,padscale):
    if n==net and math.dist((a,b),xy)<.01:return v
   v='t'+str(len(nodes));nodes[net,*xy]=v;return v
  def relevant(n):return n.startswith(tuple(t+str(ch)+'_' for t in ('IOUT','LPF','MID','CH')))
- tracks=rows('routes.csv')
+ tracks=read_traces(root.parent/'docs')
  for t in tracks:
   if relevant(t['net']):
    for k in '12':node(t['net'],t['x'+k],t['y'+k])
@@ -20,7 +21,7 @@ def deck(ch,padscale):
   n=t['net']
   if not relevant(n):continue
   a,b=[node(n,t['x'+i],t['y'+i]) for i in '12']
-  length=math.hypot(float(t['x1'])-float(t['x2']),float(t['y1'])-float(t['y2']))
+  length=trace_length(t)
   z={.16:52,.17:50,.21:44}.get(round(float(t['width_mm']),2),50)
   # The editor may merge collinear traces across a tee. Split at projected junctions.
   xx,yy=float(t['x1']),float(t['y1'])
@@ -29,7 +30,9 @@ def deck(ch,padscale):
   for (net,u,v),label in nodes.items():
    u-=xx;v-=yy
    at=(u*dx+v*dy)/length
-   if n==net and .01<at<length-.01 and abs(dx*v-dy*u)<.005*length:
+   # The curved IOUT paths have explicit ends at the load and capacitor pads.
+   # Project intermediate tee nodes onto straight tracks only.
+   if 'angle_deg' not in t and n==net and .01<at<length-.01 and abs(dx*v-dy*u)<.005*length:
     order.append((at,label))
   order.sort()
   for (x,a),(y,b) in zip(order,order[1:]):

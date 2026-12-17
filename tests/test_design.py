@@ -1,9 +1,11 @@
 """Offline regression for the exported design. Run from any directory."""
-import csv, json, math, unittest
+import csv, json, math, sys, unittest
 from pathlib import Path
 from itertools import combinations
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT/"sim"/"ground"))
+from trace_geometry import read_traces, trace_length
 
 def rows(path):
     with (ROOT/path).open(encoding="utf-8-sig", newline="") as f:
@@ -118,9 +120,9 @@ class Design(unittest.TestCase):
 
     def test_loops(self):
         lengths = {}
-        for r in rows("docs/routes.csv"):
+        for r in read_traces(ROOT/"docs"):
             n = r["net"]
-            lengths[n] = lengths.get(n,0)+math.hypot(float(r["x1"])-float(r["x2"]),float(r["y1"])-float(r["y2"]))
+            lengths[n] = lengths.get(n,0)+trace_length(r)
         for k,x in (("CP2",2.708),("LF2",1.219),("FLY_P",2.096),("FLY_N",2.096)):
             self.assertAlmostEqual(lengths[k],x,2)
         for v in rows("docs/vias.csv"):
@@ -154,24 +156,68 @@ class Design(unittest.TestCase):
     def test_bus(self):
         from collections import Counter
         lengths=Counter()
-        for r in rows('docs/routes.csv'):
-            lengths[r['net']]+=math.hypot(float(r['x1'])-float(r['x2']),float(r['y1'])-float(r['y2']))
+        traces=read_traces(ROOT/'docs')
+        for r in traces:
+            lengths[r['net']]+=trace_length(r)
+        curvenets={r['net'] for r in traces if 'angle_deg' in r}
+        group=[]
         counts=Counter(r['net'] for r in rows('docs/vias.csv'))
         for row in rows('docs/IO_map.csv'):
             n=row['signal']
             p,m=n+'_P',n+'_N'
-            self.assertGreater(min(lengths[p],lengths[m]),18)
-            self.assertLess(abs(lengths[p]-lengths[m]),.05,n)
+            self.assertTrue({p,m} <= curvenets)
+            for net in (p,m):
+                self.assertLess(abs(lengths[net]-34),.0005,net)
+                group.append(lengths[net])
+            self.assertLess(abs(lengths[p]-lengths[m]),.001,n)
             self.assertEqual(counts[p],counts[m])
-        self.assertLess(abs(lengths['M2C_P']-lengths['M2C_N']),.01)
+        self.assertEqual(len(group),36)
+        self.assertLess(max(group)-min(group),.001)
+        for prefix in ('M2C','DCLK','DACCLK','OSC','IOUT1','IOUT2'):
+            self.assertTrue({prefix+'_P',prefix+'_N'} <= curvenets)
+            self.assertLess(abs(lengths[prefix+'_P']-lengths[prefix+'_N']),.001,prefix)
         self.assertEqual(self.pads['C46','2'],'DACCLK_N')
         self.assertEqual(self.pads['C47','2'],'DACCLK_P')
-        self.assertLess(abs(lengths['DCLK_P']+lengths['DACCLK_N']-lengths['DCLK_N']-lengths['DACCLK_P']),.01)
+        self.assertLess(abs(lengths['DCLK_P']+lengths['DACCLK_N']-lengths['DCLK_N']-lengths['DACCLK_P']),.001)
         coupon=rows('sim/pair.csv')
         self.assertEqual(len(coupon),500)
         self.assertTrue(95<float(coupon[99]['Zdiff_real_ohm'])<105)
         self.assertLess(max(float(r['Sdd11_dB']) for r in coupon),-25)
 
+
+    def test_rounded_paths(self):
+        """Check the exported sweeps and the two real analog signal paths, excluding tee branches."""
+        from collections import Counter
+        from itertools import chain
+        arcs=rows('docs/arcs.csv')
+        def key(n,l,x,y,u,v,w,a):
+            return (n,int(l),*(round(s,8) for s in (x,y,u,v)),round(w,5),round(a,4))
+        native=Counter(key(t['netName'],t['layerId'],*(t[k]*.0254 for k in
+                       ('startX','startY','endX','endY','width')),t['angle'])
+                       for h,t in self.pcb if h['type']=='ARC')
+        exported=Counter(key(t['net'],t['layer'],*(float(t[k]) for k in
+                         ('x1','y1','x2','y2','width_mm','angle_deg'))) for t in arcs)
+        self.assertTrue(arcs)
+        self.assertEqual(native,exported)
+        lengths=Counter()
+        for t in chain(rows('docs/routes.csv'),arcs):
+            n=t['net']
+            if n.startswith(('MID','LPF','CH')):
+                if abs(float(t['x2'])-float(t['x1']))>.0001 or float(t['width_mm'])<.169:
+                    continue
+            lengths[n]+=trace_length(t)
+        for a,b in [('L8','L10'),('L9','L11'),('L4','L6'),('L5','L7')]:
+            self.assertEqual(self.pads[a,'2'],self.pads[b,'1'])
+        for ch,paths in ((1,((5,7,13,3),(4,6,12,4))),(2,((8,10,22,4),(9,11,23,3)))):
+            totals=[]
+            for sign,(a,b,r,pin) in zip('PN',paths):
+                self.assertEqual(self.pads[f'L{a}','1'],f'IOUT{ch}_{sign}')
+                self.assertEqual(self.pads[f'L{b}','2'],self.pads[f'R{r}','1'])
+                self.assertEqual(self.pads[f'R{r}','2'],self.pads[f'U{ch+1}',str(pin)])
+                nets=[self.pads[f'L{a}','1'],self.pads[f'L{a}','2'],self.pads[f'L{b}','2'],self.pads[f'R{r}','2']]
+                self.assertTrue(all(lengths[n]>1 for n in nets))
+                totals.append(sum(lengths[n] for n in nets))
+            self.assertLess(abs(totals[0]-totals[1]),.001)
 
     def test_fab_snapshot(self):
         import hashlib

@@ -16,6 +16,8 @@
 
 ![六层板外层布线](docs/ground/board.png)
 
+FMC 总线的 16 对数据、FRAME 和 DCI 已按平面铜线配到 34.000 mm，使用嘉立创原生圆弧。参见 [18 对分层图](docs/FMC34.png)、[实际画布](docs/bus_arcs.png)、[时钟与两路模拟路径](docs/differential_paths.csv)和[长度口径与局限](docs/rounded.md)。此目标不计过孔。按现有过孔模型估算，六对顶层直连信号比 DCI 早约 21 ps。
+
 [嘉立创实图](docs/PCB.png) · [高速总线](docs/高速总线.png) · [模拟输出](docs/模拟输出.png) · [电源局部](docs/电源局部.png) · [AD9122 接地](docs/ground/IC.png) · [时钟](docs/ground/PLL.png) · [晶振定位](docs/ground/locator.png) · [调整对比](docs/ground/TCXO.png)
 
 [接地、晶振和输出链验证](docs/ground/verification.md)汇总 88 组 CST 局部求解和 LTspice 复核。六层局部模型中，AD9122 六个地脚对参考面的 1 GHz 阻抗下降约 70% 至 84%。20 MHz 晶振与 C40 的铜回路阻抗下降 15.5%。慢边沿条件仍有相噪风险，实测前不能保证抖动或 SFDR。
@@ -30,14 +32,14 @@
 
 ## 复现检查
 
-在仓库根目录使用 Python 3.10 以上版本。以下八项离线测试只需 Python 标准库。Windows 可通过下列命令安装 Python 并运行，已有 Python 时跳过第一行。
+在仓库根目录使用 Python 3.10 以上版本。以下九项离线测试只需 Python 标准库。Windows 可通过下列命令安装 Python 并运行，已有 Python 时跳过第一行。
 
 ~~~powershell
 winget install -e --id Python.Python.3.12
 python tests/test_design.py -v
 ~~~
 
-预期输出为 8 项 OK。也可单独运行以下案例。
+预期输出为 9 项 OK。也可单独运行以下案例。
 
 |命令|输入和预期结果|
 |---|---|
@@ -45,7 +47,8 @@ python tests/test_design.py -v
 |python tests/test_design.py Design.test_geometry -v|150 个器件同面，QFN 邻件间隔至少 1 mm，实际过孔及最小孔径规则均通过|
 |python tests/test_design.py Design.test_power -v|两颗 10 µF 和十三颗 22 µF 的封装料号正确，电源模块对齐，检查各区供电和热预算|
 |python tests/test_design.py Design.test_filter -v|两路滤波器物料匹配，41 组参数和 6 组走线模型的群延迟起伏都小于 0.21 ns|
-|python tests/test_design.py Design.test_bus -v|总线每对实际平面线长差小于 0.05 mm，核对差分极性与 ADS 线段阻抗|
+|python tests/test_design.py Design.test_bus -v|36 根线按中心线弧长取至 0.001 mm 均为 34.000 mm，核对时钟极性与 ADS 直段阻抗|
+|python tests/test_design.py Design.test_rounded_paths -v|逐段比对工程中的原生圆弧和导出表，核对两路 DAC 到运放的实际串联路径及两臂长度差|
 |python tests/test_design.py Design.test_fab_snapshot -v|PCB 文件摘要和 DRC 快照一致，制版钻孔与导出坐标表一致|
 
 上述测试读取工程和导出表，不会启动 EDA 或重新求解电路。PCB 变更后，重新铺铜、执行详细 DRC、导出走线和钻孔并核查后再更新记录。检查阈值用于本版回归，不代表仪器实测规格。

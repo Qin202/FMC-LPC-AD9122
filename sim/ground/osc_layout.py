@@ -5,6 +5,7 @@ import csv
 from shapely.geometry import Point, LineString, box
 from shapely.ops import unary_union
 from artwork import artwork, merge
+from trace_geometry import read_traces, trace_length, points
 
 
 def rows(file):
@@ -13,7 +14,7 @@ def rows(file):
 
 
 def measure(folder, archive=None):
-    routes = rows(folder/"routes.csv")
+    routes = read_traces(folder)
     pins = {p["ref"]+"."+p["pin"]: Point(float(p["x_mm"]),float(p["y_mm"]))
             for p in rows(folder/"pins.csv")}
     coord = {r["ref"]: (float(r["x_mm"]),float(r["y_mm"])) for r in rows(folder/"placement.csv")}
@@ -23,13 +24,13 @@ def measure(folder, archive=None):
         for r in routes:
             if r["net"]!=net:
                 continue
-            yield (LineString([(float(r["x"+i]), float(r["y"+i])) for i in "12"]),
+            yield (LineString(list(points(r))),
                    float(r["width_mm"]),int(r["layer"]))
     out = {}
     for net in ("XO","XOD","OSC_P","OSC_N","CP2","LF2","PLL_CS_N","PLL_RST"):
         chain = list(segments(net))
         assert chain
-        out[net+"_total_mm"] = sum(line.length for line,w,l in chain)
+        out[net+"_total_mm"] = sum(trace_length(r) for r in routes if r["net"]==net)
         if not net.startswith("PLL_"):
             assert all(l==1 for line,w,l in chain)
             assert all(v["net"]!=net for v in vias)

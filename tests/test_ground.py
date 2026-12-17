@@ -78,7 +78,7 @@ class Ground(unittest.TestCase):
 
     def test_clock_geometry(self):
         with TemporaryDirectory() as td:
-            for src in (DOC/"pins.csv",ROOT/"docs"/"routes.csv",ROOT/"docs"/"vias.csv",ROOT/"design"/"placement.csv"):
+            for src in (DOC/"pins.csv",ROOT/"docs"/"routes.csv",ROOT/"docs"/"arcs.csv",ROOT/"docs"/"vias.csv",ROOT/"design"/"placement.csv"):
                 copyfile(src,Path(td)/src.name)
             geom=osc_layout.measure(Path(td))
         checked={r["metric"]:float(r["after"]) for r in rows(DOC/"osc_layout.csv")}

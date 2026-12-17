@@ -12,8 +12,18 @@
       1
     ],
     [
+      "B5V0",
+      16,
+      1
+    ],
+    [
       "VCC_A",
       17,
+      1
+    ],
+    [
+      "VEE",
+      16,
       1
     ],
     [
@@ -37,7 +47,7 @@
       1
     ],
     [
-      "VIN_12V",
+      "B5V0",
       17,
       1
     ],
@@ -47,24 +57,21 @@
       1
     ],
     [
-      "B5V0",
+      "VIN_12V",
       17,
-      1
-    ],
-    [
-      "VEE",
-      16,
-      1
-    ],
-    [
-      "B5V0",
-      16,
       1
     ]
   ],
-  "pcb_lf_sha256": "9d2762cb510fa5661df4f6715b9551219825e7457541485e590f2db4fd606df2",
+  "pcb_lf_sha256": "541a4150092fff0957097a56b7703b3490bbfa6c27126f36eb2c363ef4458866",
   "pcb_drc_engine": "LCEDA Pro 4.1.128 checkDetailed / includeGroups",
   "via_count": 361,
   "board_layer_count": 6,
-  "locked_tab_nominal_R_mm": 2.99428
+  "locked_tab_nominal_R_mm": 2.99428,
+  "native_line_count": 1653,
+  "native_arc_count": 853,
+  "xy_group": "FMC_XY_34mm",
+  "differential_pairs": 23,
+  "xy_group_nets": 36,
+  "ratlines": 0,
+  "reopened_violations": []
 }
