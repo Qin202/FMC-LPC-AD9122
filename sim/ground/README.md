@@ -98,7 +98,7 @@ python sim/run.py sim/AD9122_LPF_TCXO.cir sim/AD9122_LPF_EM.cir
 
 ## 双路输出等长及电磁联合仿真
 
-[分段线长和模型范围](../../docs/channel_match.md)对应 798e58f 的 PCB。outputs 文件夹独立保存本次 4 个局部结构、每个结构两档网格的输入和原始复数 S 参数。以下命令验证 8 组归档结果及铜线长度，无需厂商软件。
+[分段线长和模型范围](../../docs/channel_match.md)对应 efadab7 的 PCB。IOUT1_P 与 IOUT1_N 已避开 C89 接地焊盘，第一路八端口模型两档网格均已重新求解。其余三处走线未改动，保留原求解记录。outputs 文件夹独立保存本次 4 个局部结构、每个结构两档网格的输入和原始复数 S 参数。以下命令验证 8 组归档结果及铜线长度，无需厂商软件。
 
 ~~~powershell
 python sim/channel_paths.py
@@ -118,6 +118,8 @@ python sim/ground/plot_delay.py
 ~~~
 
 基线比较读取本地 Git 提交 cb1ff2a 的两份标称走线网表。缺少该提交时省略 `--baseline cb1ff2a`，此时两张 channel_delay 数据表只包含当前版。output_em.py 读取已归档的 50 Ω 局部多端口和 5 Ω 接地提取，重算当前版常规和加密网格结果。通道比较使用 CH2 对调激励极性后的复数电压比。程序将 LTspice 的中间三端口先与原解析传输线拼接，和完整 LTspice 输出比对，再以局部电磁模型替换两端。数据表中的最大群延迟差按八个频点取值。
+
+可用 `python sim/ground/c89_clearance.py 新版制板文件.zip --prior 旧版制板文件.zip` 提取 C89 的 2 脚与最近地孔的铜边净距，输出到 docs/ground/c89_clearance.csv。使用同版焊盘和过孔坐标，仅适用于 C89 与邻近地孔位置未发生移动的版本。
 
 重新求解 CST 时选择新的本地目录，以下示例采用 PowerShell。默认读取归档几何，也可在 output_artwork.py 命令后加 `--gerber 路径` 从本版嘉立创原始制板压缩包重新提取。提取依赖本板焊盘名、器件位置、层定义、坐标和裁剪范围。
 

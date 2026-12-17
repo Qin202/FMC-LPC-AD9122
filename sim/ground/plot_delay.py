@@ -27,8 +27,12 @@ def plot():
     fig = plt.figure(figsize=(12.6,5.55),facecolor='white')
     fig.text(.056,.892,'两路输出的群延迟差与相位差',fontsize=20,color=dark,weight='bold')
     fig.text(.057,.824,'AD9122  →  五阶滤波器  →  LMH6702  →  SMA     /     50 Ω 负载     /     CH2 已补偿反相',color=gray,fontsize=11)
-    panels = [(.078,'群延迟差  /  ps',a,b,(0,.70),.1),
-              (.579,'相位差  /  °',p,q,(-.04,.005),.01)]
+    gd_top = max(0.2, np.ceil((max(a.max(), b.max())+.12)*10)/10)
+    gd_bottom = min(0.,np.floor(min(a.min(),b.min())*10)/10)
+    phase_bottom = min(-.03,np.floor((min(p.min(),q.min())-.01)*100)/100)
+    phase_top = max(.005,np.ceil(max(p.max(),q.max())*100)/100)
+    panels = [(.078,'群延迟差  /  ps',a,b,(gd_bottom,gd_top),.1),
+              (.579,'相位差  /  °',p,q,(phase_bottom,phase_top),.01)]
     for idx,(left,title,y,v,limits,step) in enumerate(panels):
         ax = fig.add_axes([left,.215,.371,.47])
         ax.set(xlim=(12,209),ylim=limits,xticks=[20,50,80,100,120,150,180,200])

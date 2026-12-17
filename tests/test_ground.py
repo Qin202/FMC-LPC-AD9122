@@ -127,7 +127,20 @@ class Ground(unittest.TestCase):
     def test_output_delay(self):
         """Verify both mesh settings, electrical port order and signed phase differences."""
         import numpy as np
+        from shapely.geometry import Point, LineString, box
+        from trace_geometry import read_traces, points
         from output_em import PORTS
+        # Guard the C89 detour separately from the net-length and S-parameter checks.
+        legs=[LineString(points(t,step_deg=.25)) for t in read_traces(DOC.parent)
+              if t["net"]=="IOUT1_P" and t["layer"]=="1"]
+        actual={r["target"]:float(r["gap_mm"]) for r in rows(DOC/"c89_clearance.csv")
+                if r["revision"]=="after"}
+        for target, obj, radius, limit in [
+              ("C89.2",box(23.65,35.15,24.55,35.95),0.,.80),
+              ("C89_GND_via",Point(24.1,36.4),.52324/2,.55)]:
+            estimate=min(line.distance(obj) for line in legs)-.17/2-radius
+            self.assertGreater(actual[target],limit)
+            self.assertAlmostEqual(actual[target],estimate,delta=.001)
         cases=read(SIM/'outputs')
         self.assertEqual(len(cases),8)
         estimates=[]

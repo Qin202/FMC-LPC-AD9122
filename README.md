@@ -18,7 +18,7 @@
 
 FMC 总线的 16 对数据、FRAME 和 DCI 已按平面铜线配到 34.000 mm，使用嘉立创原生圆弧。参见 [18 对分层图](docs/FMC34.png)、[实际画布](docs/bus_arcs.png)、[时钟与两路模拟路径](docs/differential_paths.csv)和[长度口径与局限](docs/rounded.md)。此目标不计过孔。按现有过孔模型估算，六对顶层直连信号比 DCI 早约 21 ps。
 
-两路从 AD9122 到 SMA 的串联铜线均为 **34.750 mm**。运放前每臂 19.584 mm，运放后各 15.166 mm。[输出等长与延迟记录](docs/channel_match.md)提供嘉立创放大图和 8 组局部 CST 求解。补偿第二路极性后，加密网格与 LTspice 联合仿真在 20～200 MHz 八个检查点的最大群延迟差约 0.55 ps。此值尚待实测。
+两路从 AD9122 到 SMA 的串联铜线均为 **34.750 mm**。运放前每臂 19.584 mm，运放后各 15.166 mm。[输出等长与延迟记录](docs/channel_match.md)提供嘉立创放大图和 8 组局部 CST 求解。补偿第二路极性后，加密网格与 LTspice 联合仿真在 20～200 MHz 八个检查点的最大群延迟差约 0.85 ps。此值尚待实测。
 
 [嘉立创实图](docs/PCB.png) · [高速总线](docs/高速总线.png) · [模拟输出](docs/模拟输出.png) · [电源局部](docs/电源局部.png) · [AD9122 接地](docs/ground/IC.png) · [时钟](docs/ground/PLL.png) · [晶振定位](docs/ground/locator.png) · [调整对比](docs/ground/TCXO.png)
 
