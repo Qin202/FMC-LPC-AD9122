@@ -13,8 +13,8 @@ temp=sim.parent/'local'/'ground'/'spice'
 def fit(r,port,mhz):
     z=r.point(port,mhz)
     return float(z.real),float(z.imag/(2*np.pi*mhz*1e6))
-def design(ch,stage,data,mhz,peak_ma=11.7):
-    s=(sim/f'CH{ch}_routed.cir').read_text()
+def design(ch,stage,data,mhz,peak_ma=11.7,*,source=None):
+    s=(sim/f'CH{ch}_routed.cir').read_text() if source is None else source
     extra=[]
     if stage!='ideal':
         for j in [0,1,5,7,8]:

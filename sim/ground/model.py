@@ -79,7 +79,7 @@ End With""")
             self.cyl(name,x,y,rr,z0-.01,z1+.01)
             self.cut(obj,name)
         self.cyl('PTH'+str(i),x,y,r+plating,0,self.h,r)
-    def face(self,i,x,y,vertical=False,width=.18,step=.006):
+    def face(self,i,x,y,vertical=False,width=.18,step=.006,z0=5):
         # Project two short, identical contact lips into the dielectric.
         dx,dy=(0,width/2) if vertical else (width/2,0)
         a,b=(.028,0) if vertical else (0,.028)
@@ -93,7 +93,7 @@ With DiscreteFacePort
 .Reset
 .PortNumber "{i}"
 .Type "SParameter"
-.Impedance "5"
+.Impedance "{z0:g}"
 .SetP1 "True", {nums(x,y,step)}
 .SetP2 "True", {nums(x,y,self.h-step)}
 .LocalCoordinates "False"

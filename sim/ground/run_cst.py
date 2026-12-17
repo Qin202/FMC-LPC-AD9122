@@ -19,7 +19,9 @@ def readout(dst):
     print(dst.stem,len(out),'S records',flush=True)
     if not out:raise ValueError("No S parameters found")
     ref=[row for t,vv in info.items() if 'ZRef ' in t for row in vv]
-    assert ref and all(abs(v-5)<1e-6 and abs(j)<1e-6 for f,v,j in ref)
+    meta = dst.with_suffix('.json')
+    z0 = json.loads(meta.read_text(encoding='utf-8-sig')).get('Z0',5) if meta.is_file() else 5
+    assert ref and all(abs(v-z0)<1e-6 and abs(j)<1e-6 for f,v,j in ref)
     dst.with_suffix('.mesh.json').write_text(json.dumps(info),encoding='utf8')
     dst.with_suffix('.s.json').write_text(json.dumps(out),encoding='utf8')
 def solve(de,path):

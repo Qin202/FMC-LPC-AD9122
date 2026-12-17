@@ -124,6 +124,43 @@ class Ground(unittest.TestCase):
             old,new=[max(float(r[tag+"_0.025mm_mOhm"]) for r in cases if r["net"]==net) for tag in ("old","new")]
             self.assertLess(new,old)
 
+    def test_output_delay(self):
+        """Verify both mesh settings, electrical port order and signed phase differences."""
+        import numpy as np
+        from output_em import PORTS
+        cases=read(SIM/'outputs')
+        self.assertEqual(len(cases),8)
+        estimates=[]
+        for suf,limit in [('',.0015),('_fine',.0008)]:
+            mesh=rows(DOC.parent/('channel_mesh'+suf+'.csv'))
+            self.assertEqual(len(mesh),4)
+            for row in mesh:
+                r=cases[row['case']+suf]
+                self.assertEqual(r.job['Z0'],50)
+                self.assertLess(r.delta,limit)
+                self.assertAlmostEqual(r.delta,float(row['max_delta_s']),10)
+                self.assertEqual(int(r.cells),int(row['cells']))
+                self.assertLess(float(row['line_model_complex_relative_error']),2e-5)
+            for ch in (1,2):
+                ports=cases[f'io{ch}'+suf].ports+cases[f'sma{ch}'+suf].ports
+                self.assertEqual(ports,PORTS[ch].split())
+            result=rows(DOC.parent/('channel_em'+suf+'.csv'))
+            d=[r for r in result if r['case']=='both_em']
+            freqs=np.array([int(r['MHz']) for r in d])
+            np.testing.assert_array_equal(freqs,[20,50,80,100,120,150,180,200])
+            def phasor(ch):
+                return np.array([complex(float(r[f'CH{ch}_real']),float(r[f'CH{ch}_imag'])) for r in d])
+            phase=np.unwrap(np.angle(phasor(2)/phasor(1)))
+            np.testing.assert_allclose(np.degrees(phase),[float(r['phase_deg']) for r in d],atol=1e-6)
+            skew=np.array([float(r['CH2_minus_CH1_ps']) for r in d])
+            estimate=-np.gradient(phase,2*np.pi*freqs*1e6,edge_order=2)*1e12
+            # The final derivative also uses a 220 MHz sample outside the display band.
+            np.testing.assert_allclose(estimate[:-1],skew[:-1],atol=1e-4)
+            self.assertLess(max(abs(skew)),1.)
+            self.assertLess(max(abs(np.degrees(phase))),.06)
+            estimates.append(skew)
+        self.assertLess(max(abs(estimates[0]-estimates[1])),.15)
+
     def test_circuit_screens(self):
         clock=rows(DOC/"osc_input.csv")
         self.assertEqual(len(clock),5)

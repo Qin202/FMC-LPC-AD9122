@@ -226,6 +226,8 @@ class Design(unittest.TestCase):
         src=(ROOT/'hardware/pcb/PCB1.epcb2').read_bytes().replace(b'\r\n',b'\n')
         self.assertEqual(hashlib.sha256(src).hexdigest(),check['pcb_lf_sha256'],'PCB changed. Repeat the EDA checks and refresh the exports.')
         self.assertEqual(check['reported_violations'],[])
+        self.assertEqual(check['reopened_violations'],[])
+        self.assertEqual(check['ratlines'],0)
         self.assertEqual(len(check['regions']),12)
         self.assertTrue(all(count==1 for _,_,count in check['regions']))
         holes=rows('docs/drills.csv')
@@ -235,6 +237,41 @@ class Design(unittest.TestCase):
         mech=json.loads((ROOT/'design/mech.json').read_text())
         for diameter,location in [(1.27,'pegs'),(2.7,'holes')]:
             self.assertEqual({xy(r['x'],r['y']) for r in holes if float(r['drill_mm'])==diameter},{xy(*point) for point in mech[location]})
+
+    def test_channel_match(self):
+        """Rebuild the four active paths and reject extra copper in the matched sections."""
+        from collections import Counter
+        sys.path.insert(0,str(ROOT/'sim'))
+        from channel_paths import measure, FIELDS
+        source=read_traces(ROOT/'docs')
+        data=measure()
+        self.assertEqual([dict(zip(FIELDS,map(str,r))) for r in data], rows('docs/channel_paths.csv'))
+        paths={(r[0],r[1]):dict(zip(FIELDS,r)) for r in data}
+        self.assertEqual(set(paths),{(c,p) for c in (1,2) for p in ('+','-')})
+        for k,goal in [('dac_to_l_mm',12.),('dac_to_amp_mm',19.584),('amp_to_r_mm',2.166),
+                       ('r_to_sma_mm',13.),('amp_to_sma_mm',15.166),('total_mm',34.750)]:
+            values=[p[k] for p in paths.values()]
+            self.assertLess(max(values)-min(values),.001,k)
+            self.assertLess(max(abs(v-goal) for v in values),.0005,k)
+        for side in '+-':
+            self.assertLess(abs(paths[1,side]['dac_to_shunt_mm']-paths[2,side]['dac_to_shunt_mm']),.001)
+        groups=json.loads((ROOT/'docs/pcb_check.json').read_text())['equal_length_groups']
+        for tag, nets, target in [('DAC_TO_L_XY_12mm',['IOUT1_N','IOUT1_P','IOUT2_N','IOUT2_P'],12.),
+                                  ('R_TO_SMA_XY_13mm',['CH1_OUT','CH2_OUT'],13.)]:
+            self.assertEqual(groups[tag],nets)
+            for n in nets:
+                traces=[t for t in source if t['net']==n]
+                self.assertTrue(any('angle_deg' in t for t in traces))
+                self.assertTrue(all(t['layer']=='1' and float(t['width_mm'])==.17 for t in traces))
+                self.assertLess(abs(sum(map(trace_length,traces))-target),.0005)
+                original=Counter(tuple(round(t[k]*.0254,8) for k in ('startX','startY','endX','endY'))
+                                 for h,t in self.pcb if h['type']=='LINE' and t.get('netName')==n)
+                table=Counter(tuple(float(t[k]) for k in ('x1','y1','x2','y2'))
+                              for t in traces if 'angle_deg' not in t)
+                self.assertEqual(original,table,n)
+        cases={r['case']:r for r in rows('docs/channel_delay.csv')}
+        self.assertLess(float(cases['matched']['max_abs_skew_ps']),.15)
+        self.assertLess(float(cases['matched']['max_abs_phase_deg']),.01)
 
 if __name__=='__main__':
     unittest.main()

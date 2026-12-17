@@ -13,7 +13,7 @@ python sim/ground/metrics.py --out local/ground/audit
 python tests/test_ground.py -v
 ~~~
 
-预期 88 个模型通过几何哈希、端口、无源性、互易性和网格检查。7 项测试应为 OK。metrics.py 重算 returns、loops、mesh、sensitivity 与 terminals 五张表。return_comparison.png 可用 python sim/ground/plot_returns.py 由 docs/ground/loops.csv 重新生成。Windows 图纸使用微软雅黑，其他系统的对比条形图可使用 Noto Sans CJK SC。
+预期 88 个模型通过几何哈希、端口、无源性、互易性和网格检查。含双路输出归档在内共 8 项测试应为 OK。metrics.py 重算 returns、loops、mesh、sensitivity 与 terminals 五张表。return_comparison.png 可用 python sim/ground/plot_returns.py 由 docs/ground/loops.csv 重新生成。Windows 图纸使用微软雅黑，其他系统的对比条形图可使用 Noto Sans CJK SC。
 
 results.json.gz 仅带复数 S、网格收敛记录和数值参数，不带厂商工程、机器日志和宏模型。端口顺序由相应几何文件的键顺序确定。读取器会核对换行归一化后的摘要和端口。网格收敛分别检查单脚和回路。对浮置电源的单个开路自阻抗不作工作点解释。
 
@@ -95,3 +95,38 @@ python sim/run.py sim/AD9122_LPF_TCXO.cir sim/AD9122_LPF_EM.cir
 ~~~
 
 预期 docs/ground/osc_input.csv 有 5 组边沿数据，output_check.csv 有 10 组模拟链路数据。后两份网表和同名 plt 用于重现中间条件的交流增量波形及 CH1 增益校准后的幅相图。滤波器的两次固定频点拟合均只用单脚自阻抗，不能替代全波联合仿真。所有数值检查依赖 Python 断言，请保留默认模式。
+
+## 双路输出等长及电磁联合仿真
+
+[分段线长和模型范围](../../docs/channel_match.md)对应 798e58f 的 PCB。outputs 文件夹独立保存本次 4 个局部结构、每个结构两档网格的输入和原始复数 S 参数。以下命令验证 8 组归档结果及铜线长度，无需厂商软件。
+
+~~~powershell
+python sim/channel_paths.py
+python sim/ground/records.py --directory sim/ground/outputs
+python tests/test_design.py Design.test_channel_match -v
+python tests/test_ground.py Ground.test_output_delay -v
+~~~
+
+在装有 LTspice 和 LMH6702 宏模型的电脑上，按下列顺序可重算通道差。各步骤共用本地仿真工作文件，须依次运行。最后一步画图需要 Matplotlib 和微软雅黑或 Noto Sans CJK SC。
+
+~~~powershell
+python sim/routed.py
+python sim/ground/spice.py filter
+python sim/ground/channel_delay.py --baseline cb1ff2a
+python sim/ground/output_em.py
+python sim/ground/plot_delay.py
+~~~
+
+基线比较读取本地 Git 提交 cb1ff2a 的两份标称走线网表。缺少该提交时省略 `--baseline cb1ff2a`，此时两张 channel_delay 数据表只包含当前版。output_em.py 读取已归档的 50 Ω 局部多端口和 5 Ω 接地提取，重算当前版常规和加密网格结果。通道比较使用 CH2 对调激励极性后的复数电压比。程序将 LTspice 的中间三端口先与原解析传输线拼接，和完整 LTspice 输出比对，再以局部电磁模型替换两端。数据表中的最大群延迟差按八个频点取值。
+
+重新求解 CST 时选择新的本地目录，以下示例采用 PowerShell。默认读取归档几何，也可在 output_artwork.py 命令后加 `--gerber 路径` 从本版嘉立创原始制板压缩包重新提取。提取依赖本板焊盘名、器件位置、层定义、坐标和裁剪范围。
+
+~~~powershell
+$job = "local/output_em_check"
+python sim/ground/output_artwork.py $job
+$jobs = Get-ChildItem -LiteralPath $job -File | Where-Object { $_.Name -match '^(io|sma)[12](_fine)?\.json$' } | ForEach-Object { $_.FullName }
+& 'C:\Program Files\CST Studio Suite 2026\Python\python.exe' -u sim/ground/run_cst.py @jobs
+python sim/ground/records.py --mapping "$job/mapping.json" --directory "$job/archive"
+~~~
+
+端口参考阻抗 50 Ω，面端口宽 0.16 mm。模型求解 20、50、80、100、120、150、180、200、220 和 1000 MHz，最后一个频点用于加密。常规及加密网格的最大 |ΔS| 目标分别为 0.0015 和 0.0008，最多 12 轮。原接地建模命令的默认端口阻抗仍为 5 Ω。CST 工程、日志和厂商宏模型只供本机使用。
