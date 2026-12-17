@@ -62,12 +62,12 @@
       1
     ]
   ],
-  "pcb_lf_sha256": "255ffa19008d4bdec00ee67dffced1318ec7c7a8bf4933077bf6e9cdb7e6d5ab",
+  "pcb_lf_sha256": "a3c4e6f95f88ec203a7b3f8dee3b0138745f435a795f0b6f121361fc63e6b86c",
   "pcb_drc_engine": "LCEDA Pro 4.1.128 checkDetailed / includeGroups",
   "via_count": 361,
   "board_layer_count": 6,
   "locked_tab_nominal_R_mm": 2.99428,
-  "native_line_count": 1650,
+  "native_line_count": 1649,
   "native_arc_count": 861,
   "xy_group": "FMC_XY_34mm",
   "differential_pairs": 23,
